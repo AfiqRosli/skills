@@ -41,6 +41,9 @@ DELEGATES = [
     "wdl-grow-app", "wdl-grow-business", "wdl-grow-website",
     "wdl-predictable-revenue", "wdl-cro-methodology",
     "wdl-scorecard-marketing", "wdl-improve-retention", "wdl-web-typography",
+    # HyperFrames video pipeline — HARD dependency of produced video work;
+    # synced via srm (source: abdullatif06/claude-motion-director)
+    "vid-claude-motion-director",
 ]
 
 
@@ -86,6 +89,25 @@ def main():
     elif seed.is_file():
         target.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
         seeded.append("backlogs/content.md")
+
+    # video domain — convention doc + register seed under the configured
+    # output folder so the filing contract exists wherever video work runs
+    output_folder = root / "_bmad-output"
+    cfg_seed_path = root / "_bmad" / "config.yaml"
+    if cfg_seed_path.is_file():
+        cfg_seed = yaml.safe_load(cfg_seed_path.read_text(encoding="utf-8")) or {}
+        of = str(cfg_seed.get("output_folder") or "")
+        if of:
+            output_folder = Path(of.replace("{project-root}", str(root)))
+    for rel in ("README.md", "INDEX.md"):
+        seed = assets / "seeds" / "video" / rel
+        target = output_folder / "video" / rel
+        if target.is_file():
+            skipped.append(f"video/{rel}")
+        elif seed.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
+            seeded.append(f"video/{rel}")
 
     found, missing = [], []
     for skill in DELEGATES:

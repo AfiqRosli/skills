@@ -168,12 +168,14 @@ def deref(path, repo_root):
     return p
 
 
-def copytree(src, dst):
+def copytree(src, dst, exclude=()):
     src, dst = Path(src), Path(dst)
+    exclude = set(exclude)
     if dst.exists():
         shutil.rmtree(dst)
-    def ignore(_d, names):
-        return [n for n in names if n in SKIP_DIRS]
+    def ignore(d, names):
+        return [n for n in names if n in SKIP_DIRS
+                or (Path(d) == src and n in exclude)]
     shutil.copytree(src, dst, ignore=ignore)
 
 
@@ -217,23 +219,28 @@ def claimable(skill_dir):
 
 # ---------- adaptation: emit BMad-structured skills ----------
 
-def emit_flat_skill(repo, prefix, src_dir, orig_name, skills_dir, commit, report):
+def emit_flat_skill(repo, prefix, src_dir, orig_name, skills_dir, commit, report,
+                    rel=None, exclude=()):
     """A folder containing SKILL.md -> <prefix>-<name>/ with rewritten frontmatter."""
     target = Path(skills_dir) / f"{prefix}-{slug(orig_name)}"
+    if any(m["skill"] == target.name for m in report["mapped"]):
+        report["skipped"].append(
+            {"target": target.name, "reason": "already emitted this run"})
+        return
     if not claimable(target):
         report["skipped"].append({"target": target.name, "reason": "exists, not srm-managed"})
         return
-    copytree(src_dir, target)
+    copytree(src_dir, target, exclude=exclude)
     skill_md = target / "SKILL.md"
     fm, body = parse_frontmatter(read_text(skill_md))
     fm["name"] = target.name
     fm.setdefault("description", first_line(body) or f"Skill imported from {repo['name']}")
     skill_md.write_text(dump_frontmatter(fm, body), encoding="utf-8")
-    write_origin(target, repo["name"], str(src_dir), commit)
+    write_origin(target, repo["name"], rel or str(src_dir), commit)
     report["mapped"].append({"skill": target.name, "kind": "skill"})
 
 
-def emit_agent(repo, prefix, source_name, agents_dir, agent_md, router_name, skills_dir, commit, report):
+def emit_agent(repo, prefix, source_name, agents_dir, agent_md, router_name, skills_dir, commit, report, rel):
     """BMad agent (<id>.md + optional <id>.agent.yaml) -> own skill folder."""
     aid = agent_md.stem
     ayaml = agents_dir / f"{aid}.agent.yaml"
@@ -264,12 +271,12 @@ def emit_agent(repo, prefix, source_name, agents_dir, agent_md, router_name, ski
         f'description="{str(desc).replace(chr(34), chr(39))}"\n'
     )
     emit(target, {"SKILL.md": skill, "customize.toml": toml})
-    write_origin(target, repo["name"], str(agent_md), commit)
+    write_origin(target, repo["name"], f"{rel}/agents/{aid}.md", commit)
     report["mapped"].append({"skill": target.name, "kind": "agent", "persona": persona})
     return {"id": aid, "persona": persona, "title": title, "desc": desc}
 
 
-def emit_workflow(repo, prefix, source_name, wf_dir, router_name, skills_dir, commit, report):
+def emit_workflow(repo, prefix, source_name, wf_dir, router_name, skills_dir, commit, report, rel):
     wid = wf_dir.name
     target = Path(skills_dir) / f"{prefix}-{slug(source_name)}-{slug(wid)}"
     if not claimable(target):
@@ -290,7 +297,7 @@ def emit_workflow(repo, prefix, source_name, wf_dir, router_name, skills_dir, co
         f"`workflow.xml` (whichever exists); step files live under `steps/`.\n"
     )
     emit(target, {"SKILL.md": dump_frontmatter({"name": target.name, "description": str(desc)}, body)})
-    write_origin(target, repo["name"], str(wf_dir), commit)
+    write_origin(target, repo["name"], f"{rel}/workflows/{wid}", commit)
     report["mapped"].append({"skill": target.name, "kind": "workflow"})
     return {"id": wid, "desc": desc}
 
@@ -308,7 +315,7 @@ def emit_persona_md(repo, prefix, md_path, rel, skills_dir, commit, report):
     note = f"\n\n---\n_Imported by srm-sync from `{repo['name']}` (`{rel}`)._\n"
     _, body = parse_frontmatter(text)
     emit(target, {"SKILL.md": dump_frontmatter({"name": target.name, "description": str(desc)}, (body or text) + note)})
-    write_origin(target, repo["name"], str(md_path), commit)
+    write_origin(target, repo["name"], rel, commit)
     report["mapped"].append({"skill": target.name, "kind": "persona"})
 
 
@@ -330,12 +337,12 @@ def materialize_grouped(repo, src_path, rel, skills_dir, commit, report):
 
     if agents_dir.is_dir():
         for amd in sorted(agents_dir.glob("*.md")):
-            a = emit_agent(repo, repo["prefix"], source_name, agents_dir, amd, router_name, skills_dir, commit, report)
+            a = emit_agent(repo, repo["prefix"], source_name, agents_dir, amd, router_name, skills_dir, commit, report, rel)
             if a:
                 agents.append(a)
     if wf_root.is_dir():
         for wdir in sorted(p for p in wf_root.iterdir() if p.is_dir() and not p.name.startswith("_")):
-            w = emit_workflow(repo, repo["prefix"], source_name, wdir, router_name, skills_dir, commit, report)
+            w = emit_workflow(repo, repo["prefix"], source_name, wdir, router_name, skills_dir, commit, report, rel)
             if w:
                 workflows.append(w)
 
@@ -360,18 +367,38 @@ def materialize_grouped(repo, src_path, rel, skills_dir, commit, report):
     (router_dir / "SKILL.md").write_text(
         dump_frontmatter({"name": router_name, "description": str(desc)}, body), encoding="utf-8"
     )
-    write_origin(router_dir, repo["name"], str(src_path), commit)
+    write_origin(router_dir, repo["name"], rel, commit)
     report["mapped"].append({"skill": router_name, "kind": "router", "agents": len(agents), "workflows": len(workflows)})
 
 
 def materialize_flat(repo, path, rel, repo_root, skills_dir, commit, report):
-    """A dir of */SKILL.md skills -> prefixed copies."""
+    """A dir of */SKILL.md skills -> prefixed copies. When the path itself is
+    a skill (SKILL.md at its root — e.g. a single-skill repo declared as
+    skills_paths: [.]), the path emits too. Other declared skills paths that
+    live under it (a mixed repo's `skills/` dir) are excluded from the
+    verbatim copy so the emitted root skill doesn't carry a nested skills
+    tree the child emit maps separately."""
     path = Path(path)
     count = 0
+    if (path / "SKILL.md").is_file():
+        excl = set()
+        for other in repo.get("skills_paths", []):
+            if other == rel:
+                continue
+            try:
+                sub = (Path(repo_root) / other).resolve().relative_to(path.resolve())
+                excl.add(sub.parts[0])
+            except ValueError:
+                pass
+        emit_flat_skill(repo, repo["prefix"], path,
+                        path.name or repo["name"], skills_dir, commit, report,
+                        rel=rel, exclude=excl)
+        count += 1
     for child in sorted(path.iterdir()):
         real = deref(child, repo_root)
         if real.is_dir() and (real / "SKILL.md").exists():
-            emit_flat_skill(repo, repo["prefix"], real, child.name, skills_dir, commit, report)
+            emit_flat_skill(repo, repo["prefix"], real, child.name, skills_dir, commit, report,
+                            rel=f"{rel}/{child.name}" if rel != "." else child.name)
             count += 1
     if count == 0:
         report["warnings"].append(f"{repo['name']}:{rel} — no */SKILL.md children found")
@@ -450,6 +477,9 @@ def cmd_detect(args):
             flat = [c for c in d.iterdir() if deref(c, root).is_dir() and (deref(c, root) / "SKILL.md").exists()]
             if flat:
                 cands.append({"path": sub, "layout": "flat", "skills": len(flat)})
+    if (root / "SKILL.md").is_file():
+        # single-skill repo — the repo root itself is the skill (skills_paths: [.])
+        cands.append({"path": ".", "layout": "flat", "skills": 1})
     grouped = []
     for src in sorted(root.glob("src/*")):
         if src.is_dir() and (
@@ -563,6 +593,8 @@ def cmd_list(reg_path):
 
 def prune_repo(skills_dir, repo_name):
     removed = []
+    if not Path(skills_dir).is_dir():
+        return removed
     for d in Path(skills_dir).iterdir():
         o = read_origin(d)
         if o and o["repo"].lower() == repo_name.lower():
@@ -648,7 +680,7 @@ def cmd_sync(args, reg_path, skills_dir, project_root, vars_):
     stale = []
     managed = {m["skill"] for m in report["mapped"]}
     skipped = {s["target"] for s in report["skipped"]}
-    for d in Path(skills_dir).iterdir():
+    for d in (Path(skills_dir).iterdir() if Path(skills_dir).is_dir() else []):
         o = read_origin(d)
         if not o:
             continue
@@ -687,7 +719,7 @@ def cmd_missing(reg_path, vars_):
 def cmd_status(reg_path, skills_dir, vars_):
     data = registry_load(reg_path)
     rows = []
-    for d in sorted(Path(skills_dir).iterdir()):
+    for d in (sorted(Path(skills_dir).iterdir()) if Path(skills_dir).is_dir() else []):
         o = read_origin(d)
         if not o:
             continue
@@ -701,7 +733,8 @@ def cmd_status(reg_path, skills_dir, vars_):
             "state": "current" if head and o.get("commit") == head else
                      ("behind" if head else "unknown"),
         })
-    return {"status": "ok", "skills": rows}
+    return {"status": "ok", "skills": rows,
+            "behind": [r["skill"] for r in rows if r["state"] == "behind"]}
 
 
 # ---------- main ----------
@@ -717,7 +750,7 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--url")
     ap.add_argument("--prefix")
-    ap.add_argument("--layout", default="flat", choices=["flat", "grouped", "auto"])
+    ap.add_argument("--layout", default="flat", choices=["flat", "grouped"])
     ap.add_argument("--skills-paths", default="")
     ap.add_argument("--no-pull", action="store_true")
     ap.add_argument("--clone-missing", action="store_true",
@@ -753,4 +786,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Every command's contract is a JSON result on stdout — a crash must not
+    # escape as a raw traceback.
+    try:
+        main()
+    except Exception as e:  # noqa: BLE001
+        print(json.dumps({"status": "error",
+                          "message": f"runtime error: {e}"}, indent=2))
+        sys.exit(1)

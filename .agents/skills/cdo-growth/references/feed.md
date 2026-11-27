@@ -3,7 +3,7 @@
 Inbound-only intake: the delivery floor is the source material. Run:
 
 ```bash
-uv run ./scripts/feed.py --orchestration-dir "{orch}"
+uv run scripts/feed.py --orchestration-dir "{orchestration_dir}"
 ```
 
 ## Semantics

@@ -23,7 +23,7 @@ Maps external skill repositories into `.agents/skills/` as `<prefix>-*` skills, 
 
 ## On Activation
 
-Resolve `{project-root}` to the actual project root before running anything. All paths below are real filesystem paths.
+Resolve `{project-root}` to the actual project root and substitute it into every command below before running.
 
 Script: `scripts/sync.py` (run with `python`). Common flags: `--config-root {project-root}`, `--registry {project-root}/_bmad/srm/sources.yaml`, `--skills-dir {project-root}/.agents/skills` — all three default to the correct values when `--config-root` is the project root, so usually `python scripts/sync.py <command> --config-root "{project-root}"` suffices.
 
@@ -35,6 +35,7 @@ Route on the user's intent:
 |---|---|
 | "sync", "update skills", "refresh", no args | **sync** |
 | "add", "register", "map", a repo path | **add** flow |
+| "inspect", "scan", "what's in this repo", "what would this repo map to" + repo path | **detect** — report only; offer **add** if they want to register |
 | "remove", "unregister" + name | **remove** |
 | "list", "what's registered" | **list** |
 | "missing", "not cloned", "what isn't fetched" | **missing** |
@@ -84,7 +85,7 @@ Repo `path` values may use the literal `{skills_repo_root}` token — resolved f
 python scripts/sync.py remove --config-root "{project-root}" --name "<repo-name>" [--delete-skills]
 ```
 
-Without `--delete-skills`, only unregisters the repo — its `bmad-*`-style skills then show as stale on the next sync. With it, deletes every skill carrying that repo's `.srm-origin` marker immediately. **Always confirm with the user before passing `--delete-skills`.**
+Without `--delete-skills`, only unregisters the repo — its `bmad-*`-style skills then show as stale on the next sync. With it, deletes every skill carrying that repo's `.srm-origin` marker immediately — irreversible, so confirm with the user first.
 
 ### list
 
@@ -100,7 +101,7 @@ Present the registry as a table: name, prefix, layout, skills paths, git_pull.
 python scripts/sync.py missing --config-root "{project-root}"
 ```
 
-Read-only clone-status check — emits `cloned`/`missing` lists plus counts, no pulls and no writes. `srm-setup` runs this to report seeded-source status; it also answers "what isn't fetched yet" directly.
+Read-only clone-status check — emits `cloned`/`missing` lists plus counts, no pulls and no writes.
 
 ### status
 
@@ -108,15 +109,8 @@ Read-only clone-status check — emits `cloned`/`missing` lists plus counts, no 
 python scripts/sync.py status --config-root "{project-root}"
 ```
 
-Compares each mapped skill's `.srm-origin` commit against the repo's current HEAD: `current`, `behind`, or `unknown` (not a git repo). If anything is `behind`, suggest `sync`.
+Compares each mapped skill's `.srm-origin` commit against the repo's current HEAD: `current`, `behind`, or `unknown` (not a git repo). The JSON carries a top-level `behind` list — if it's non-empty, suggest `sync`.
 
 ## What the script does (reference)
 
-Layout handling:
-
-- **grouped** — a skills path that is itself a BMad module (`module.yaml`, `agents/`, `workflows/`). The whole dir is copied to `.agents/skills/<prefix>-<source>/` plus a generated router `SKILL.md`; each `agents/<id>.md` becomes `<prefix>-<source>-<id>/` (agent body as SKILL.md, `.agent.yaml` metadata as `customize.toml`); each `workflows/<w>/` becomes `<prefix>-<source>-<w>/` pointing into the router folder.
-- **flat** — a dir of `*/SKILL.md`; each is copied to `<prefix>-<name>/` with frontmatter `name:` rewritten and a missing `description:` synthesized.
-- **`.claude` path** — only when `.claude` itself is a declared skills path: `.claude/skills/*` are flat-mapped, and loose personas under `.claude/agents/` and `.claude/commands/**/agents/` are wrapped as `<prefix>-<stem>` skills. A `.claude` dir elsewhere in a repo (e.g. a BMad repo's compiled commands) is ignored — declared skills paths are the boundary.
-- Windows symlink checkouts (a "dir" that is actually a small file containing a relative path) are dereferenced against the repo root.
-
-Full adaptation details: `references/adaptation.md`.
+Each declared skills path is mapped by shape: a BMad module dir (`module.yaml`, or `agents/` + `workflows/`) → a verbatim router copy plus one skill per agent and workflow; a dir of `*/SKILL.md` (or a path that itself holds `SKILL.md` — single-skill repo, `skills_paths: [.]` maps the repo root) → one `<prefix>-<name>` skill each; a declared `.claude` path → flat skills plus loose personas. Emitted names, frontmatter rewrites, and edge cases: `references/adaptation.md`.

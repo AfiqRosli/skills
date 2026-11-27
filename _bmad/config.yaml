@@ -6,7 +6,7 @@ srm:
     skills. Syncs sources via git pull (never modifies sources), adapts foreign layouts
     — flat skill dirs, Claude plugin dirs, BMad source modules — into BMad conventions,
     and prunes stale mappings.
-  version: 1.0.0
+  version: 1.1.0
   default_selected: false
   skills_repo_root: C:\Core\Businesses\Skills Repo
   git_pull: 'yes'
@@ -15,7 +15,7 @@ cdo:
   description: 24/7 autonomous delivery orchestration — Operator-gated alignment,
     headless batch dispatch through cdo-code-e2e, ops-floor monitoring, and journaled
     decision memory. Department modules (cdo-*) install separately.
-  version: 0.1.1
+  version: 0.2.0
   default_selected: false
   orchestration_dir: '{project-root}/docs/orchestration'
   sprint_status_path: '{project-root}/_bmad-output/implementation-artifacts/sprint-status.yaml'

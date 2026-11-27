@@ -62,6 +62,16 @@ Each child → `<prefix>-<child-dir-name>/` verbatim copy with:
 - frontmatter `name:` rewritten to the target folder name
 - `description:` synthesized from the first body line if absent
 
+A skills path may also *be* a skill: when the path itself holds `SKILL.md`
+(single-skill repo — declare `skills_paths: [.]` so the repo root maps), the
+path emits as `<prefix>-<dir-name>/` before its children are scanned. A repo
+root carrying both a root `SKILL.md` and a `skills/` dir produces both —
+declare `skills_paths: [., skills]` so each maps (detect suggests both). The
+root emit is a verbatim subtree copy, so the emitted `<prefix>-<repo>/`
+folder carries the whole repo content, including any nested `skills/` tree
+the child emit also maps separately. If two declared paths slug to the same
+`<prefix>-<name>` target, the first emit wins; the second lands in `skipped`.
+
 ### `.claude` path (Claude plugin layout)
 
 Only applies when `.claude` itself is a declared skills path (Finance-Guru

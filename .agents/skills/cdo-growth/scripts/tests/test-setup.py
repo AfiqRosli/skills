@@ -31,6 +31,23 @@ class TestSetup(unittest.TestCase):
             caps = yaml.safe_load((orch / "capabilities.yaml").read_text(encoding="utf-8"))
             self.assertIn("feed", caps["departments"]["cdo-growth"]["capabilities"])
 
+    def test_seeds_video_domain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "orchestration").mkdir(parents=True)
+            proc, data = run(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("video/README.md", data["seeded"])
+            self.assertIn("video/INDEX.md", data["seeded"])
+            video = root / "_bmad-output" / "video"
+            self.assertTrue((video / "README.md").is_file())
+            self.assertTrue((video / "INDEX.md").is_file())
+            caps = yaml.safe_load(
+                (root / "docs" / "orchestration" / "capabilities.yaml")
+                .read_text(encoding="utf-8"))
+            self.assertIn("vid-claude-motion-director",
+                          caps["departments"]["cdo-growth"]["requires"])
+
 
 if __name__ == "__main__":
     unittest.main()

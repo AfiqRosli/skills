@@ -1,7 +1,7 @@
 code: srm
 name: "Skills Repo Manager"
 description: "Maps external skill repositories into the project as prefixed, BMad-structured skills. Syncs sources via git pull (never modifies sources), adapts foreign layouts — flat skill dirs, Claude plugin dirs, BMad source modules — into BMad conventions, and prunes stale mappings."
-module_version: 1.0.0
+module_version: 1.1.0
 default_selected: false
 module_greeting: >
   Skills Repo Manager installed — external skill repos can now be mapped into this

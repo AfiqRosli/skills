@@ -3,9 +3,9 @@
   "sets": {
     "srm": {
       "package": "skills",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-11-20T09:12:54.595Z",
+      "installedAt": "2026-11-27T18:14:38.764Z",
       "skills": [
         "srm-setup",
         "srm-sync"
@@ -13,9 +13,9 @@
     },
     "cdo": {
       "package": "skills",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-11-20T09:12:45.847Z",
+      "installedAt": "2026-11-27T18:14:39.564Z",
       "skills": [
         "cdo-academy",
         "cdo-align",

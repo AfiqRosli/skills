@@ -4,6 +4,12 @@ dept: cdo-growth
 label: Growth & Content Office
 backlog: content          # backlogs/content.md — the publishing queue
 
+# hard dependencies — video work cannot run without these; synced via srm
+# (source: abdullatif06/claude-motion-director). Missing → do not produce
+# video; run srm-sync first.
+requires:
+  - vid-claude-motion-director   # HyperFrames pipeline: scaffold → scenes → render → review
+
 capabilities:
 
   # inbound-only intake — shipped work is the source material. Scan the
@@ -36,6 +42,7 @@ capabilities:
       - wdl-scorecard-marketing      # metrics-backed content
       - wdl-improve-retention        # retention narratives
       - wdl-web-typography           # content craft detail
+      - vid-claude-motion-director   # video pipeline — REQUIRED for video produce
 
   # the editorial calendar — what's published, queued, scheduled
   calendar:
@@ -65,3 +72,4 @@ capabilities:
       - wdl-scorecard-marketing  # metrics
       - wdl-improve-retention  # retention
       - wdl-web-typography  # craft
+      - vid-claude-motion-director  # video pipeline — required for video topics

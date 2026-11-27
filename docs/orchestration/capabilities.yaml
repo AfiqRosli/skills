@@ -50,3 +50,79 @@ departments:
       - netlify
       - wdl-release-it
       - wdl-improve-app
+  cdo-growth:
+    dept: cdo-growth
+    label: Growth & Content Office
+    backlog: content
+    requires:
+    - vid-claude-motion-director
+    capabilities:
+      feed:
+        entry: cdo-growth
+        consumes: flow-ledger.yaml done/verified stories
+        produces: unaligned content.md items (feed.py)
+      produce:
+        entry: cdo-growth
+        consumes: confirmed content item + its source story's evidence
+        produces: content/{key}/ artifact files
+        delegates-when-installed:
+        - bmad-agent-tech-writer
+        - wdl-storybrand-messaging
+        - wdl-made-to-stick
+        - wdl-contagious
+        - wdl-one-page-marketing
+        - wdl-influence-psychology
+        - wdl-hooked-ux
+        - wdl-grow-app
+        - wdl-grow-business
+        - wdl-grow-website
+        - wdl-predictable-revenue
+        - wdl-cro-methodology
+        - wdl-scorecard-marketing
+        - wdl-improve-retention
+        - wdl-web-typography
+        - vid-claude-motion-director
+      calendar:
+        entry: cdo-growth
+        consumes: content backlog + published state
+        produces: content/calendar.md maintained
+      consult:
+        entry: cdo-growth
+        consumes: "open question or topic \u2014 no backlog item required"
+        produces: advice + dated consult note in {orchestration_dir}/consult/growth.md
+        delegates-when-installed:
+        - bmad-agent-tech-writer
+        - wdl-storybrand-messaging
+        - wdl-made-to-stick
+        - wdl-contagious
+        - wdl-one-page-marketing
+        - wdl-influence-psychology
+        - wdl-hooked-ux
+        - wdl-grow-app
+        - wdl-grow-business
+        - wdl-grow-website
+        - wdl-predictable-revenue
+        - wdl-cro-methodology
+        - wdl-scorecard-marketing
+        - wdl-improve-retention
+        - wdl-web-typography
+        - vid-claude-motion-director
+    delegates_probe:
+      available:
+      - vid-claude-motion-director
+      missing:
+      - bmad-agent-tech-writer
+      - wdl-storybrand-messaging
+      - wdl-made-to-stick
+      - wdl-contagious
+      - wdl-one-page-marketing
+      - wdl-influence-psychology
+      - wdl-hooked-ux
+      - wdl-grow-app
+      - wdl-grow-business
+      - wdl-grow-website
+      - wdl-predictable-revenue
+      - wdl-cro-methodology
+      - wdl-scorecard-marketing
+      - wdl-improve-retention
+      - wdl-web-typography

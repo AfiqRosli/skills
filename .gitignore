@@ -7,3 +7,6 @@ Thumbs.db
 # skill-analysis tooling output
 .analysis/
 .pytest_cache/
+
+# regenerable video artifacts — the video tree stays text-only
+_bmad-output/**/*.mp4

@@ -126,3 +126,175 @@ departments:
       - wdl-scorecard-marketing
       - wdl-improve-retention
       - wdl-web-typography
+  cdo-ux:
+    dept: cdo-ux
+    label: UX & Experience Design
+    backlog: ux
+    capabilities:
+      audit:
+        entry: cdo-ux
+        consumes: story/surface to audit (card touches/scope derive the surface)
+        produces: "findings \u2192 story record; critical findings \u2192 signals\
+          \ inbox (LINE_STOP-class)"
+        delegates-when-installed:
+        - wondelai-ux-heuristics
+        - wondelai-design-everyday-things
+        - emilkowalski-break-ui
+        - emilkowalski-review-animations
+        - emilkowalski-improve-animations
+        - wondelai-refactoring-ui
+        - wondelai-web-typography
+        - wondelai-ios-hig-design
+        - emilkowalski-mobile-native
+        - pbakaus-impeccable
+        - leonxlnx-taste-skill
+        - wondelai-steve-jobs-design-review
+        - wondelai-high-perf-browser
+        - wondelai-improve-retention
+        - wondelai-cro-methodology
+      design:
+        entry: cdo-ux
+        consumes: confirmed card or story key with a UX surface
+        produces: experience spec artifacts under {orchestration_dir}/specs/ (or the
+          delegate's own output)
+        delegates-when-installed:
+        - bmad-ux
+        - bmad-agent-ux-designer
+        - emilkowalski-prototype
+        - emilkowalski-pick-ui-library
+        - emilkowalski-animate
+        - emilkowalski-choreograph
+        - emilkowalski-gestures
+        - wondelai-microinteractions
+        - wondelai-refactoring-ui
+        - wondelai-web-typography
+        - wondelai-ios-hig-design
+        - pbakaus-impeccable
+        - wondelai-lean-ux
+        - wondelai-design-sprint
+      research:
+        entry: cdo-ux
+        consumes: confirmed research item or an open question
+        produces: research artifact under {orchestration_dir}/research/
+        delegates-when-installed:
+        - wondelai-mom-test
+        - wondelai-jobs-to-be-done
+        - wondelai-continuous-discovery
+        - bmad-deep-recon
+      co-sign:
+        entry: cdo-ux
+        consumes: drafted alignment card with a non-n/a Visual Preview
+        produces: '- **UX co-sign:** {sign|revise|reject} stamp on the card'
+        delegates-when-installed:
+        - bmad-agent-ux-designer
+        - wondelai-ux-heuristics
+        - wondelai-design-everyday-things
+        - wondelai-steve-jobs-design-review
+      produce:
+        entry: cdo-ux
+        consumes: confirmed ux item card
+        produces: executed UX work + outcome journaled to ledger
+      consult:
+        entry: cdo-ux
+        consumes: "open question or topic \u2014 no backlog item required"
+        produces: advice + dated consult note in {orchestration_dir}/consult/ux.md
+        delegates-when-installed:
+        - bmad-ux
+        - bmad-agent-ux-designer
+        - bmad-cis-design-thinking
+        - bmad-cis-agent-design-thinking-coach
+        - bmad-deep-recon
+        - wondelai-mom-test
+        - wondelai-jobs-to-be-done
+        - wondelai-continuous-discovery
+        - wondelai-ux-heuristics
+        - wondelai-design-everyday-things
+        - wondelai-steve-jobs-design-review
+        - wondelai-refactoring-ui
+        - wondelai-web-typography
+        - wondelai-top-design
+        - wondelai-ios-hig-design
+        - wondelai-microinteractions
+        - wondelai-lean-ux
+        - wondelai-design-sprint
+        - wondelai-hooked-ux
+        - wondelai-improve-retention
+        - wondelai-drive-motivation
+        - wondelai-influence-psychology
+        - wondelai-storybrand-messaging
+        - wondelai-made-to-stick
+        - wondelai-cro-methodology
+        - wondelai-scorecard-marketing
+        - wondelai-high-perf-browser
+        - emilkowalski-emil-design-eng
+        - emilkowalski-apple-design
+        - emilkowalski-break-ui
+        - emilkowalski-mobile-native
+        - emilkowalski-prototype
+        - emilkowalski-pick-ui-library
+        - emilkowalski-ask-sonner
+        - emilkowalski-learn-taste
+        - emilkowalski-animate
+        - emilkowalski-animate-expo
+        - emilkowalski-choreograph
+        - emilkowalski-gestures
+        - emilkowalski-animation-performance
+        - emilkowalski-animation-vocabulary
+        - emilkowalski-find-animation-opportunities
+        - emilkowalski-improve-animations
+        - emilkowalski-review-animations
+        - emilkowalski-remove-animations
+        - emilkowalski-write-swift
+        - pbakaus-impeccable
+        - leonxlnx-taste-skill
+    delegates_probe:
+      available:
+      - wondelai-ux-heuristics
+      - wondelai-design-everyday-things
+      - emilkowalski-break-ui
+      - emilkowalski-review-animations
+      - emilkowalski-improve-animations
+      - wondelai-refactoring-ui
+      - wondelai-web-typography
+      - wondelai-ios-hig-design
+      - emilkowalski-mobile-native
+      - pbakaus-impeccable
+      - leonxlnx-taste-skill
+      - wondelai-steve-jobs-design-review
+      - wondelai-high-perf-browser
+      - wondelai-improve-retention
+      - wondelai-cro-methodology
+      - bmad-ux
+      - bmad-agent-ux-designer
+      - emilkowalski-prototype
+      - emilkowalski-pick-ui-library
+      - emilkowalski-animate
+      - emilkowalski-choreograph
+      - emilkowalski-gestures
+      - wondelai-microinteractions
+      - wondelai-lean-ux
+      - wondelai-design-sprint
+      - wondelai-mom-test
+      - wondelai-jobs-to-be-done
+      - wondelai-continuous-discovery
+      - bmad-deep-recon
+      - bmad-cis-design-thinking
+      - bmad-cis-agent-design-thinking-coach
+      - wondelai-top-design
+      - wondelai-hooked-ux
+      - wondelai-drive-motivation
+      - wondelai-influence-psychology
+      - wondelai-storybrand-messaging
+      - wondelai-made-to-stick
+      - wondelai-scorecard-marketing
+      - emilkowalski-emil-design-eng
+      - emilkowalski-apple-design
+      - emilkowalski-ask-sonner
+      - emilkowalski-learn-taste
+      - emilkowalski-animate-expo
+      - emilkowalski-animation-performance
+      - emilkowalski-animation-vocabulary
+      - emilkowalski-find-animation-opportunities
+      - emilkowalski-remove-animations
+      - emilkowalski-write-swift
+      missing: []

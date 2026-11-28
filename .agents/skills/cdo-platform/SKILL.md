@@ -1,5 +1,5 @@
 ---
-name: 'cdo-platform'
+name: cdo-platform
 description: 'Release engineering for the cdo pipeline. Use when the user requests to "ship this", "deploy", "check env vars", "roll back a story", "start a new sprint", "bump version", or runs release capabilities of the cdo pipeline.'
 ---
 

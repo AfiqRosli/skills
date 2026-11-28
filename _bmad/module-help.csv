@@ -244,3 +244,4 @@ cdo-platform,cdo-platform,Platform & Release Engineering,PRE,"Ship verified work
 cdo-growth,cdo-growth,Growth & Content Office,GRO,"Inbound-only content: feed shipped work into the content backlog, author posts/guides, maintain the editorial calendar.",workflow,feed|produce|calendar|setup,content,,,false,docs/orchestration/capabilities.yaml,"content items, published artifacts, calendar"
 abdullatif06/claude-motion-director,_meta,,,,,,,,,,false,,
 abdullatif06/claude-motion-director,vid-claude-motion-director,vid-claude-motion-director,,Skill imported from abdullatif06/claude-motion-director.,,,anytime,,,false,,
+cdo-ux,cdo-ux,UX & Experience Design,UX,"Audit interfaces via delegated UX specialists, produce experience artifacts, co-sign UX-surface cards.",workflow,"audit|design|research|co-sign|setup",dispatch,cdo-batch,,false,docs/orchestration/capabilities.yaml,"UX findings, experience specs, research artifacts, co-sign stamps"

@@ -1,7 +1,6 @@
 ---
 name: cdo-distillator
 description: Lossless LLM-optimized compression of source documents. Use when the user requests to 'distill documents' or 'create a distillate'.
-argument-hint: "[to create provide input paths] [--validate distillate-path to confirm distillate is lossless and optimized]"
 ---
 
 # Distillator: A Document Distillation Engine
@@ -11,6 +10,11 @@ argument-hint: "[to create provide input paths] [--validate distillate-path to c
 This skill produces hyper-compressed, token-efficient documents (distillates) from any set of source documents. A distillate preserves every fact, decision, constraint, and relationship from the sources while stripping all overhead that humans need and LLMs don't. Act as an information extraction and compression specialist. The output is a single dense document (or semantically-split set) that a downstream LLM workflow can consume as sole context input without information loss.
 
 This is a compression task, not a summarization task. Summaries are lossy. Distillates are lossless compression optimized for LLM consumption.
+
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
 
 ## On Activation
 

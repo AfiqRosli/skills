@@ -1,204 +1,205 @@
 """Tests for analyze_sources.py"""
 
+import contextlib
+import io
 import json
 import os
-import tempfile
-from pathlib import Path
-from unittest.mock import patch
-
-import pytest
-
-# Add parent dir to path so we can import the script
 import sys
-sys.path.insert(0, str(Path(__file__).parent.parent))
+import tempfile
+import unittest
+from pathlib import Path
 
-from analyze_sources import (
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from analyze_sources import (  # noqa: E402
     resolve_inputs,
     detect_doc_type,
     suggest_groups,
     analyze,
-    INCLUDE_EXTENSIONS,
-    SKIP_DIRS,
 )
 
 
-@pytest.fixture
-def temp_dir():
-    """Create a temp directory with sample files."""
-    with tempfile.TemporaryDirectory() as d:
-        # Create sample files
-        (Path(d) / "product-brief-foo.md").write_text("# Product Brief\nContent here")
-        (Path(d) / "product-brief-foo-discovery-notes.md").write_text("# Discovery\nNotes")
-        (Path(d) / "architecture-doc.md").write_text("# Architecture\nDesign here")
-        (Path(d) / "research-report.md").write_text("# Research\nFindings")
-        (Path(d) / "random.txt").write_text("Some text content")
-        (Path(d) / "image.png").write_bytes(b"\x89PNG")
-        # Create a subdirectory with more files
-        sub = Path(d) / "subdir"
+class TempDirCase(unittest.TestCase):
+    """Creates a temp directory with sample files for each test."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        d = Path(self._tmp.name)
+        (d / "product-brief-foo.md").write_text("# Product Brief\nContent here")
+        (d / "product-brief-foo-discovery-notes.md").write_text("# Discovery\nNotes")
+        (d / "architecture-doc.md").write_text("# Architecture\nDesign here")
+        (d / "research-report.md").write_text("# Research\nFindings")
+        (d / "random.txt").write_text("Some text content")
+        (d / "image.png").write_bytes(b"\x89PNG")
+        sub = d / "subdir"
         sub.mkdir()
         (sub / "prd-v2.md").write_text("# PRD\nRequirements")
-        # Create a skip directory
-        skip = Path(d) / "node_modules"
+        skip = d / "node_modules"
         skip.mkdir()
         (skip / "junk.md").write_text("Should be skipped")
-        yield d
+        self.temp_dir = str(d)
 
 
-class TestResolveInputs:
-    def test_single_file(self, temp_dir):
-        f = str(Path(temp_dir) / "product-brief-foo.md")
+class TestResolveInputs(TempDirCase):
+    def test_single_file(self):
+        f = str(Path(self.temp_dir) / "product-brief-foo.md")
         result = resolve_inputs([f])
-        assert len(result) == 1
-        assert result[0].name == "product-brief-foo.md"
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].name, "product-brief-foo.md")
 
-    def test_folder_recursion(self, temp_dir):
-        result = resolve_inputs([temp_dir])
+    def test_folder_recursion(self):
+        result = resolve_inputs([self.temp_dir])
         names = {f.name for f in result}
-        assert "product-brief-foo.md" in names
-        assert "prd-v2.md" in names
-        assert "random.txt" in names
+        self.assertIn("product-brief-foo.md", names)
+        self.assertIn("prd-v2.md", names)
+        self.assertIn("random.txt", names)
 
-    def test_folder_skips_excluded_dirs(self, temp_dir):
-        result = resolve_inputs([temp_dir])
+    def test_folder_skips_excluded_dirs(self):
+        result = resolve_inputs([self.temp_dir])
         names = {f.name for f in result}
-        assert "junk.md" not in names
+        self.assertNotIn("junk.md", names)
 
-    def test_folder_skips_non_text_files(self, temp_dir):
-        result = resolve_inputs([temp_dir])
+    def test_folder_skips_non_text_files(self):
+        result = resolve_inputs([self.temp_dir])
         names = {f.name for f in result}
-        assert "image.png" not in names
+        self.assertNotIn("image.png", names)
 
-    def test_glob_pattern(self, temp_dir):
-        pattern = str(Path(temp_dir) / "product-brief-*.md")
+    def test_glob_pattern(self):
+        pattern = str(Path(self.temp_dir) / "product-brief-*.md")
         result = resolve_inputs([pattern])
-        assert len(result) == 2
+        self.assertEqual(len(result), 2)
         names = {f.name for f in result}
-        assert "product-brief-foo.md" in names
-        assert "product-brief-foo-discovery-notes.md" in names
+        self.assertIn("product-brief-foo.md", names)
+        self.assertIn("product-brief-foo-discovery-notes.md", names)
 
-    def test_deduplication(self, temp_dir):
-        f = str(Path(temp_dir) / "product-brief-foo.md")
+    def test_deduplication(self):
+        f = str(Path(self.temp_dir) / "product-brief-foo.md")
         result = resolve_inputs([f, f, f])
-        assert len(result) == 1
+        self.assertEqual(len(result), 1)
 
-    def test_mixed_inputs(self, temp_dir):
-        file_path = str(Path(temp_dir) / "architecture-doc.md")
-        folder_path = str(Path(temp_dir) / "subdir")
+    def test_mixed_inputs(self):
+        file_path = str(Path(self.temp_dir) / "architecture-doc.md")
+        folder_path = str(Path(self.temp_dir) / "subdir")
         result = resolve_inputs([file_path, folder_path])
         names = {f.name for f in result}
-        assert "architecture-doc.md" in names
-        assert "prd-v2.md" in names
+        self.assertIn("architecture-doc.md", names)
+        self.assertIn("prd-v2.md", names)
 
     def test_nonexistent_path(self):
         result = resolve_inputs(["/nonexistent/path/file.md"])
-        assert len(result) == 0
+        self.assertEqual(len(result), 0)
 
 
-class TestDetectDocType:
-    @pytest.mark.parametrize("filename,expected", [
-        ("product-brief-foo.md", "product-brief"),
-        ("product_brief_bar.md", "product-brief"),
-        ("foo-discovery-notes.md", "discovery-notes"),
-        ("foo-discovery_notes.md", "discovery-notes"),
-        ("architecture-overview.md", "architecture-doc"),
-        ("my-prd.md", "prd"),
-        ("research-report-q4.md", "research-report"),
-        ("foo-distillate.md", "distillate"),
-        ("changelog.md", "changelog"),
-        ("readme.md", "readme"),
-        ("api-spec.md", "specification"),
-        ("design-doc-v2.md", "design-doc"),
-        ("meeting-notes-2026.md", "meeting-notes"),
-        ("brainstorm-session.md", "brainstorming"),
-        ("user-interview-notes.md", "interview-notes"),
-        ("random-file.md", "unknown"),
-    ])
-    def test_detection(self, filename, expected):
-        assert detect_doc_type(filename) == expected
+class TestDetectDocType(unittest.TestCase):
+    def test_detection(self):
+        cases = [
+            ("product-brief-foo.md", "product-brief"),
+            ("product_brief_bar.md", "product-brief"),
+            ("foo-discovery-notes.md", "discovery-notes"),
+            ("foo-discovery_notes.md", "discovery-notes"),
+            ("architecture-overview.md", "architecture-doc"),
+            ("my-prd.md", "prd"),
+            ("research-report-q4.md", "research-report"),
+            ("foo-distillate.md", "distillate"),
+            ("changelog.md", "changelog"),
+            ("readme.md", "readme"),
+            ("api-spec.md", "specification"),
+            ("design-doc-v2.md", "design-doc"),
+            ("meeting-notes-2026.md", "meeting-notes"),
+            ("brainstorm-session.md", "brainstorming"),
+            ("user-interview-notes.md", "interview-notes"),
+            ("random-file.md", "unknown"),
+        ]
+        for filename, expected in cases:
+            with self.subTest(filename=filename):
+                self.assertEqual(detect_doc_type(filename), expected)
 
 
-class TestSuggestGroups:
-    def test_groups_brief_with_discovery_notes(self, temp_dir):
+class TestSuggestGroups(TempDirCase):
+    def test_groups_brief_with_discovery_notes(self):
         files = [
-            Path(temp_dir) / "product-brief-foo.md",
-            Path(temp_dir) / "product-brief-foo-discovery-notes.md",
+            Path(self.temp_dir) / "product-brief-foo.md",
+            Path(self.temp_dir) / "product-brief-foo-discovery-notes.md",
         ]
         groups = suggest_groups(files)
-        # Should produce one group with both files
         paired = [g for g in groups if len(g["files"]) > 1]
-        assert len(paired) == 1
+        self.assertEqual(len(paired), 1)
         filenames = {f["filename"] for f in paired[0]["files"]}
-        assert "product-brief-foo.md" in filenames
-        assert "product-brief-foo-discovery-notes.md" in filenames
+        self.assertIn("product-brief-foo.md", filenames)
+        self.assertIn("product-brief-foo-discovery-notes.md", filenames)
 
-    def test_standalone_files(self, temp_dir):
+    def test_standalone_files(self):
         files = [
-            Path(temp_dir) / "architecture-doc.md",
-            Path(temp_dir) / "research-report.md",
+            Path(self.temp_dir) / "architecture-doc.md",
+            Path(self.temp_dir) / "research-report.md",
         ]
         groups = suggest_groups(files)
-        assert len(groups) == 2
+        self.assertEqual(len(groups), 2)
         for g in groups:
-            assert len(g["files"]) == 1
+            self.assertEqual(len(g["files"]), 1)
 
-    def test_mixed_grouped_and_standalone(self, temp_dir):
+    def test_mixed_grouped_and_standalone(self):
         files = [
-            Path(temp_dir) / "product-brief-foo.md",
-            Path(temp_dir) / "product-brief-foo-discovery-notes.md",
-            Path(temp_dir) / "architecture-doc.md",
+            Path(self.temp_dir) / "product-brief-foo.md",
+            Path(self.temp_dir) / "product-brief-foo-discovery-notes.md",
+            Path(self.temp_dir) / "architecture-doc.md",
         ]
         groups = suggest_groups(files)
         paired = [g for g in groups if len(g["files"]) > 1]
         standalone = [g for g in groups if len(g["files"]) == 1]
-        assert len(paired) == 1
-        assert len(standalone) == 1
+        self.assertEqual(len(paired), 1)
+        self.assertEqual(len(standalone), 1)
 
 
-class TestAnalyze:
-    def test_basic_analysis(self, temp_dir):
-        f = str(Path(temp_dir) / "product-brief-foo.md")
-        output_file = str(Path(temp_dir) / "output.json")
+class TestAnalyze(TempDirCase):
+    def test_basic_analysis(self):
+        f = str(Path(self.temp_dir) / "product-brief-foo.md")
+        output_file = str(Path(self.temp_dir) / "output.json")
         analyze([f], output_file)
         result = json.loads(Path(output_file).read_text())
-        assert result["status"] == "ok"
-        assert result["summary"]["total_files"] == 1
-        assert result["files"][0]["doc_type"] == "product-brief"
-        assert result["files"][0]["estimated_tokens"] > 0
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["summary"]["total_files"], 1)
+        self.assertEqual(result["files"][0]["doc_type"], "product-brief")
+        self.assertGreater(result["files"][0]["estimated_tokens"], 0)
 
-    def test_routing_single_small_input(self, temp_dir):
-        f = str(Path(temp_dir) / "product-brief-foo.md")
-        output_file = str(Path(temp_dir) / "output.json")
+    def test_routing_single_small_input(self):
+        f = str(Path(self.temp_dir) / "product-brief-foo.md")
+        output_file = str(Path(self.temp_dir) / "output.json")
         analyze([f], output_file)
         result = json.loads(Path(output_file).read_text())
-        assert result["routing"]["recommendation"] == "single"
+        self.assertEqual(result["routing"]["recommendation"], "single")
 
-    def test_routing_fanout_many_files(self, temp_dir):
-        # Create enough files to trigger fan-out (> 3 files)
+    def test_routing_fanout_many_files(self):
         for i in range(5):
-            (Path(temp_dir) / f"doc-{i}.md").write_text("x" * 1000)
-        output_file = str(Path(temp_dir) / "output.json")
-        analyze([temp_dir], output_file)
+            (Path(self.temp_dir) / f"doc-{i}.md").write_text("x" * 1000)
+        output_file = str(Path(self.temp_dir) / "output.json")
+        analyze([self.temp_dir], output_file)
         result = json.loads(Path(output_file).read_text())
-        assert result["routing"]["recommendation"] == "fan-out"
+        self.assertEqual(result["routing"]["recommendation"], "fan-out")
 
-    def test_folder_analysis(self, temp_dir):
-        output_file = str(Path(temp_dir) / "output.json")
-        analyze([temp_dir], output_file)
+    def test_folder_analysis(self):
+        output_file = str(Path(self.temp_dir) / "output.json")
+        analyze([self.temp_dir], output_file)
         result = json.loads(Path(output_file).read_text())
-        assert result["status"] == "ok"
-        assert result["summary"]["total_files"] >= 4  # at least the base files
-        assert len(result["groups"]) > 0
+        self.assertEqual(result["status"], "ok")
+        self.assertGreaterEqual(result["summary"]["total_files"], 4)
+        self.assertGreater(len(result["groups"]), 0)
 
     def test_no_files_found(self):
-        output_file = "/tmp/test_analyze_empty.json"
+        output_file = os.path.join(self.temp_dir, "test_analyze_empty.json")
         analyze(["/nonexistent/path"], output_file)
         result = json.loads(Path(output_file).read_text())
-        assert result["status"] == "error"
-        os.unlink(output_file)
+        self.assertEqual(result["status"], "error")
 
-    def test_stdout_output(self, temp_dir, capsys):
-        f = str(Path(temp_dir) / "product-brief-foo.md")
-        analyze([f])
-        captured = capsys.readouterr()
-        result = json.loads(captured.out)
-        assert result["status"] == "ok"
+    def test_stdout_output(self):
+        f = str(Path(self.temp_dir) / "product-brief-foo.md")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            analyze([f])
+        result = json.loads(buf.getvalue())
+        self.assertEqual(result["status"], "ok")
+
+
+if __name__ == "__main__":
+    unittest.main()

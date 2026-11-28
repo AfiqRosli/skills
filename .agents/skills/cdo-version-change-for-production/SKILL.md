@@ -11,6 +11,11 @@ This workflow analyzes the differences between the current local preview branch 
 
 **Execute this workflow via `bmad-versioning-agent-orchestrator` (Vera) for coordinated version analysis and bumping.**
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+
 ## Prerequisites
 
 1. **Preview branch has changes ahead of `origin/main`** — `git diff origin/main...HEAD` shows modifications
@@ -95,7 +100,7 @@ Analyze each changed file and map it to a versioning layer:
 | `tests/**/*` | None | None | No version bump (test-only) |
 | `docs/**/*` | None | None | No version bump (docs-only) |
 | `.devin/**/*` | None | None | No version bump (tooling) |
-| `_bmad/**/*` | None | None | No version bump (tooling) |
+|  `{project-root}/_bmad/**/*` | None | None | No version bump (tooling) |
 
 ### Change Classification
 
@@ -442,7 +447,7 @@ If `package.json` has no `version` field:
 3. Proceed with normal workflow
 
 ### Only Test/Docs Changes
-If changes between the preview branch and `origin/main` are exclusively in `tests/`, `docs/`, `.devin/`, or `_bmad/`:
+If changes between the preview branch and `origin/main` are exclusively in `tests/`, `docs/`, `.devin/`, or `{project-root}/_bmad/`:
 - No version bump required
 - No changelog entry needed
 - Skip to Step 7 with "No version bump — test/docs only changes"

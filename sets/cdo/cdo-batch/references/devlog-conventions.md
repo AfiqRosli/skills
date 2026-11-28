@@ -21,7 +21,7 @@ docs/orchestration/devlog/<Channel>/<date>/<story-key>/
 - `<story-key>` — sprint keys get padded (`11-2-x` → `11-02-x`) for lexical
   sort; org keys (`CT1`, …) pass through unchanged.
 
-`./scripts/devlog.py path --key {key} --project-root {root}` resolves all of
+`scripts/devlog.py path --key {key} --project-root {root}` resolves all of
 this: it checks the sprint-status yamls for the key first (a hit means the
 produce leg's cdo-code-e2e devlog and the dispatch devlog share one folder),
 else falls back to the newest sprint yaml's Channel/date, else
@@ -32,7 +32,7 @@ else falls back to the newest sprint yaml's Channel/date, else
 | File | Written by |
 |---|---|
 | `index.md` | frontmatter `dispatch:` state block + `cdo:` meta; `## Journal` append-only body |
-| `retrospective.md` | batch worker, at release — `./assets/retro-template.md` |
+| `retrospective.md` | batch worker, at release — `assets/retro-template.md` |
 | `audit-*.md` | quality/security legs that produce findings docs |
 
 On a sprint-derived path the folder is **shared**: cdo-code-e2e owns

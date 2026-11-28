@@ -1,5 +1,5 @@
 ---
-name: 'cdo-setup'
+name: cdo-setup
 description: 'Installs and configures the Autonomous Delivery Org (cdo) module in a project. Use when the user requests to "install cdo", "setup cdo", "configure the delivery org", or "upgrade cdo".'
 ---
 

@@ -40,7 +40,7 @@ The knowledge entries to check — default: all of
    deterministic recorder:
 
    ```bash
-   uv run ./scripts/catalog.py --orchestration-dir "{orch}" file-gap \
+   uv run scripts/catalog.py --orchestration-dir "{orch}" file-gap \
      --concept-id {id} --title "{name}" --kind {kind} \
      --track {track} --course {course} --level {level} --sources {keys}
    ```

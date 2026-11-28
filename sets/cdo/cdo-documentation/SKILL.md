@@ -526,10 +526,10 @@ Documentation is considered successful when:
 
 ## Related Workflows
 
-- [Code Review](../code-review.md) - For technical documentation review
-- [Quality Assurance](../quality-assurance.md) - For documentation testing
-- [Release Management](../release-management.md) - For documentation publication
-- [VitePress Deployment](../vitepress-deployment.md) - For VitePress-specific deployment procedures
+- Code Review — For technical documentation review
+- Quality Assurance — For documentation testing
+- Release Management — For documentation publication
+- VitePress Deployment — For VitePress-specific deployment procedures
 
 ## Quick Reference Commands
 

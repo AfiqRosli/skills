@@ -2,20 +2,20 @@ document_output_language: English
 output_folder: '{project-root}/_bmad-output'
 srm:
   name: Skills Repo Manager
-  description: Maps external skill repositories into the project as prefixed, BMad-structured
-    skills. Syncs sources via git pull (never modifies sources), adapts foreign layouts
-    — flat skill dirs, Claude plugin dirs, BMad source modules — into BMad conventions,
-    and prunes stale mappings.
+  description: "Maps external skill repositories into the project as prefixed, BMad-structured\
+    \ skills. Syncs sources via git pull (never modifies sources), adapts foreign\
+    \ layouts \u2014 flat skill dirs, Claude plugin dirs, BMad source modules \u2014\
+    \ into BMad conventions, and prunes stale mappings."
   version: 1.1.0
   default_selected: false
   skills_repo_root: C:\Core\Businesses\Skills Repo
   git_pull: 'yes'
 cdo:
   name: Autonomous Delivery Org
-  description: 24/7 autonomous delivery orchestration — Operator-gated alignment,
-    headless batch dispatch through cdo-code-e2e, ops-floor monitoring, and journaled
-    decision memory. Department modules (cdo-*) install separately.
-  version: 0.2.0
+  description: "24/7 autonomous delivery orchestration \u2014 Operator-gated alignment,\
+    \ headless batch dispatch through cdo-code-e2e, ops-floor monitoring, and journaled\
+    \ decision memory. Department modules (cdo-*) install separately."
+  version: 0.3.0
   default_selected: false
   orchestration_dir: '{project-root}/docs/orchestration'
   sprint_status_path: '{project-root}/_bmad-output/implementation-artifacts/sprint-status.yaml'
@@ -52,3 +52,4 @@ cdo:
     security-audit-uncommitted-changes: backlogs/security-audit-uncommitted-changes.md
     version-change-for-production: backlogs/version-change-for-production.md
     version-upgrade: backlogs/version-upgrade.md
+    ux: backlogs/ux.md

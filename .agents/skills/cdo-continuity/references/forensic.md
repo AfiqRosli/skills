@@ -5,7 +5,7 @@ Post-mortem on a killed, failed, or weird story. The file gathers itself — the
 ## Flow
 
 ```bash
-uv run ./scripts/case-file.py --orchestration-dir "{orch}" {key}
+uv run scripts/case-file.py --orchestration-dir "{orch}" {key}
 ```
 
 Writes `learning/cases/{key}-{date}.md` with the timeline evidence collected; you fill the **Analysis** section: what happened, the root cause (not the proximate), and — this is the point — **what doctrine changes**.

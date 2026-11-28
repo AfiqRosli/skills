@@ -13,9 +13,9 @@
     },
     "cdo": {
       "package": "skills",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-11-27T18:14:39.564Z",
+      "installedAt": "2026-11-28T09:56:33.000Z",
       "skills": [
         "cdo-academy",
         "cdo-align",
@@ -43,7 +43,8 @@
         "cdo-setup",
         "cdo-version-change-for-production",
         "cdo-version-upgrade",
-        "cdo-watch"
+        "cdo-watch",
+        "cdo-ux"
       ]
     },
     "scaffold": {

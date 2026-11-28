@@ -13,11 +13,11 @@ The dev log is both the human-readable audit trail and the machine-readable pipe
 Each story folder contains:
 
 - `index.md` — the dev log: frontmatter pipeline state + chronological change journal
-- `retrospective.md` — written at step 10, from `./assets/retro-template.md`
+- `retrospective.md` — written at step 10, from `assets/retro-template.md`
 
 ## index.md — State + Journal
 
-Create and maintain it through `./scripts/devlog.py` — `init` scaffolds the folder from `./assets/dev-log-template.md`, `set`/`get` update and read step status, `append` adds journal entries, `snapshot`/`snapshot --check` store and compare a git-status hash of the post-dev change baseline (ship's story-scope routing uses it), `metrics` mines the journal + prior retros for the step-10 retro. Hand-editing frontmatter is the fallback when Python is unavailable.
+Create and maintain it through `scripts/devlog.py` — `init` scaffolds the folder from `assets/dev-log-template.md`, `set`/`get` update and read step status, `append` adds journal entries, `snapshot`/`snapshot --check` store and compare a git-status hash of the post-dev change baseline (ship's story-scope routing uses it), `metrics` mines the journal + prior retros for the step-10 retro. Hand-editing frontmatter is the fallback when Python is unavailable.
 
 The `pipeline:` block in frontmatter is the resume contract — update a step's value to `done` as it completes; use `in-progress`, `skipped`, or `blocked` where fitting. A resuming session reads this block first.
 
@@ -89,7 +89,7 @@ Dev-log docs carry project frontmatter: `department: engineering`, `temporal_pat
 
 ## Sprint Yaml Write Rules
 
-The sprint status file is hand-maintained with dense traceability comments. Intermediate transitions (`ready-for-dev`, `in-progress`, `review`) go through `./scripts/sprint-status.py set` — never hand-edit. When marking `done`:
+The sprint status file is hand-maintained with dense traceability comments. Intermediate transitions (`ready-for-dev`, `in-progress`, `review`) go through `scripts/sprint-status.py set` — never hand-edit. When marking `done`:
 
 - Preserve every existing comment byte-for-byte
 - Append to the story's trailing comment: `DONE <YYYY-MM-DD>` plus a short outcome summary matching the established style (what shipped, notable fixes, test/lint status)

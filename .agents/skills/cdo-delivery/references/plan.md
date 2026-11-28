@@ -3,7 +3,7 @@
 Order the confirmed pool into a dispatch sequence. Run via the script:
 
 ```bash
-uv run ./scripts/manifest.py --orchestration-dir "{orch}" [--batch-id {id}] [--replan]
+uv run scripts/manifest.py --orchestration-dir "{orch}" [--batch-id {id}] [--replan]
 ```
 
 ## Semantics

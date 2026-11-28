@@ -2,14 +2,14 @@
 
 House skill modules, installable into any project's `.agents/skills` via the exec runner of your choice. Each set is an independent bin — install only what you need.
 
-**This repo is the authoring source of truth.** Skills are edited directly under `sets/`; consuming projects (including `prto`) install managed copies and should never edit `.agents/skills/<managed>` locally — those changes are overwritten on the next install.
+**This repo is the authoring source of truth.** Skills are edited directly under `sets/`; consuming projects install managed copies and should never edit `.agents/skills/<managed>` locally — those changes are overwritten on the next install.
 
 ## Sets
 
 | Bin        | Skills                                                        | Purpose                                        |
 | ---------- | ------------------------------------------------------------- | ---------------------------------------------- |
 | `srm`      | `srm-setup`, `srm-sync`                                       | Skills Repo Manager — maps external skill repos  |
-| `cdo`      | `cdo-*` (27)                                                  | Autonomous Delivery Org — departments + pipeline |
+| `cdo`      | `cdo-*` (28)                                                  | Autonomous Delivery Org — departments + pipeline |
 | `scaffold` | `project-greenfield-scaffold`                                 | Greenfield project scaffold on the house spine   |
 
 ## Install
@@ -49,7 +49,7 @@ Run from your project root. Skills land in `.agents/skills/`; a `.agents/skills-
 Pinned version (recommended for release tags):
 
 ```bash
-bunx -p github:AfiqRosli/skills#v0.6.0 cdo
+bunx -p github:AfiqRosli/skills#v0.8.0 cdo
 ```
 
 ### Flags
@@ -68,7 +68,7 @@ bunx -p github:AfiqRosli/skills#v0.6.0 cdo
 Re-run the same command with the new tag. The pin matters — an unpinned fetch can be served from the runner's cache and silently reinstall the old version (the manifest then correctly records that old version again).
 
 ```bash
-bunx -p github:AfiqRosli/skills#v0.6.0 cdo
+bunx -p github:AfiqRosli/skills#v0.8.0 cdo
 ```
 
 For `cdo`, when the bin detects a prior install (`cdo:` in `_bmad/config.yaml` or an existing orchestration tree) it also runs the setup chain headlessly — detect, propose, scaffold repair, config merge, help CSV, ship lane — using stored config, so a re-run is a complete upgrade with no agent round-trip. New `module.yaml` keys are applied with their defaults and listed in the output; change them via the `cdo-setup` skill (`--set key=value`). Fresh installs still route to the `cdo-setup` skill, where the config proposal earns its prompts. Requires `uv` or `python` on PATH for the setup leg; without it the skill files still install and the hint prints.

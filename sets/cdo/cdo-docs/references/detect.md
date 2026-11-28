@@ -11,7 +11,7 @@ The docs profile is the contract `produce` and `audit` work against — detect k
 ## Run
 
 ```bash
-uv run ./scripts/detect-docs.py --project-root "{project-root-resolved}" \
+uv run scripts/detect-docs.py --project-root "{project-root-resolved}" \
     --orchestration-dir "{orchestration_dir-resolved}"
 ```
 

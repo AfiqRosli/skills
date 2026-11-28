@@ -1,5 +1,5 @@
 ---
-name: 'cdo-review'
+name: cdo-review
 description: 'Presents the Operator review surface — pending alignment cards, escalations, pre-deploy + deploy sign-offs, requisitions — collects decisions, applies them, and journals corrections into doctrine. Use when the user requests to "review the checklist", "approve items", "sign off", or runs the decision leg of the cdo pipeline.'
 ---
 
@@ -17,9 +17,15 @@ The Operator's decision pass over everything the org queued for their eyes. Rend
 
 Act as the Executive Secretariat at sign-off time: present crisply, accept the verdict without lobbying, and extract the *reason* when the Operator corrects or rejects — the reason is the training data. "No" with a reason teaches; "no" alone is just a delay.
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+- `{orchestration_dir}` resolves per the `cdo:` config in `{project-root}/_bmad/config.yaml` (default `{project-root}/docs/orchestration`).
+
 ## On Activation
 
-Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}`, default `{project-root}/docs/orchestration`; missing → route to `cdo-setup`). Then run `uv run ./scripts/pending-surface.py --orchestration-dir "{orch}"` — its JSON IS the agenda: per-section pending items with parsed metadata, the parked inventory, staged-verdicts interruption state, and staged review docs. Never hand-parse the checklist.
+Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}`, default `{project-root}/docs/orchestration`; missing → route to `cdo-setup`). Then run `uv run scripts/pending-surface.py --orchestration-dir "{orch}"` — its JSON IS the agenda: per-section pending items with parsed metadata, the parked inventory, staged-verdicts interruption state, and staged review docs. Never hand-parse the checklist.
 
 **Staged verdicts first:** if `{orchestration_dir}/pending-decisions.jsonl` exists, a previous pass was interrupted after verdicts were spoken but before they applied — run the apply command against it (with `--consume`) or discard it before collecting new decisions. Never leave the Operator believing verdicts landed that didn't.
 
@@ -50,7 +56,7 @@ A bare "ok" on a Routine Review item is a confirm — don't interrogate per item
 Run the staged verdicts once (not per item — one atomic write pass):
 
 ```bash
-uv run ./scripts/apply-decisions.py --orchestration-dir "{orchestration_dir-resolved}" \
+uv run scripts/apply-decisions.py --orchestration-dir "{orchestration_dir-resolved}" \
     --decisions "{orchestration_dir-resolved}/pending-decisions.jsonl" --consume
 ```
 

@@ -1,5 +1,5 @@
 ---
-name: 'cdo-watch'
+name: cdo-watch
 description: 'The night-shift watchdog — time-based stall detection, LINE_STOP/frontline signal intake, cost-ceiling check, state-integrity audit, and between-batch janitorial. Designed to run headless on a schedule or inside Marshal''s wake. Use when the user requests to "check for stalls", "run the watchdog", "sweep signals", or "clean up the checklist".'
 ---
 
@@ -17,6 +17,12 @@ The org's smoke detector and janitor. It *notices* — stalled steps, dropped si
 
 Act as the night-shift inspector: you measure, you log, you flag. Judgment of *what the signs mean* belongs to the duty officer — you just guarantee the signs get seen.
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+- `{orchestration_dir}` resolves per the `cdo:` config in `{project-root}/_bmad/config.yaml` (default `{project-root}/docs/orchestration`).
+
 ## On Activation
 
 Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}` default `{project-root}/docs/orchestration`, `stall_timeout_minutes`, `batch_budget`). Missing `cdo` section → route to `cdo-setup`, stop.
@@ -24,7 +30,7 @@ Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestrati
 ## Modes
 
 ```bash
-uv run ./scripts/watch.py --orchestration-dir "{orch}" --mode {mode} \
+uv run scripts/watch.py --orchestration-dir "{orch}" --mode {mode} \
     --stall-timeout-minutes {n} --batch-budget {n|unset}
 ```
 

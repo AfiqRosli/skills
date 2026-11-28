@@ -6,7 +6,7 @@
 
 ## Orient
 
-Read `./references/access-boundaries.md` (required — the deny zones are contract, not memory), then `{orchestration_dir}/handover.md` + `flow-ledger.yaml` + `alignment-checklist.md` + `intent.md`. The handover is the resume surface — the state files are the memory; there is no separate memory store.
+Read `references/access-boundaries.md` (required — the deny zones are contract, not memory), then `{orchestration_dir}/handover.md` + `flow-ledger.yaml` + `alignment-checklist.md` + `intent.md`. The handover is the resume surface — the state files are the memory; there is no separate memory store.
 
 If all fresh/empty — a brand-new org: brief the Operator on what Marshal does (dispatch pool boundary, alignment drafting, duty-officer authority, FRAGO inbox, the two fresh-eyes gates) and ask for the first batch's intent — which backlog, which items.
 

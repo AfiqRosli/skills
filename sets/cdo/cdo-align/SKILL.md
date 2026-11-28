@@ -65,7 +65,7 @@ Per item, draft a card from `assets/alignment-card-template.md` — the template
 
 ## Co-sign (when cdo-product is installed)
 
-Every card needs a second signature **before filing** — when `{project-root}/.agents/skills/cdo-product/SKILL.md` exists, run its `co-sign` capability on each drafted card per `references/co-sign.md`; missing dept → file unsigned and say so (a gap, not a block).
+Every card needs a second signature **before filing** — when `{project-root}/.agents/skills/cdo-product/SKILL.md` exists, run its `co-sign` capability on each drafted card per `references/co-sign.md`; missing dept → file unsigned and say so (a gap, not a block). Cards with a non-`n/a` Visual Preview additionally need the **UX co-sign** when `{project-root}/.agents/skills/cdo-ux/SKILL.md` exists — same pre-filing contract, experience lens, stamp lands beside P&D's.
 
 ## File
 

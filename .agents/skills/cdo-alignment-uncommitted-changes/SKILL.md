@@ -9,6 +9,11 @@ description: Cross-check code style guideline alignment against git uncommitted 
 
 This workflow provides a focused approach to validate git uncommitted changes against project style guidelines. Instead of providing reference documentation, it actively checks current modifications for compliance and identifies specific violations that need to be addressed before committing.
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+
 ## Prerequisites
 
 1. **Git status check** - Identify uncommitted changes in working directory
@@ -549,7 +554,7 @@ If violations reveal missing documentation:
 # Add to .git/hooks/pre-commit
 #!/bin/bash
 echo "🔍 Running pre-commit validation..."
-./scripts/pre-commit-validation.sh
+scripts/pre-commit-validation.sh
 ```
 
 ### Git Alias for Quick Validation
@@ -557,7 +562,7 @@ echo "🔍 Running pre-commit validation..."
 # Add to .gitconfig
 [alias]
     validate-changes = "!f() { git diff --name-only --diff-filter=ACMRT | grep -E '\\.(ts|vue|js)$' | xargs bun run lint; }; f"
-    check-style = "!f() { ./scripts/interactive-validation.sh; }; f"
+    check-style = "!f() { scripts/interactive-validation.sh; }; f"
 ```
 
 ## Resources

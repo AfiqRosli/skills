@@ -55,7 +55,7 @@ file, it is never rewritten wholesale.
 3. **Register it:**
 
    ```bash
-   uv run ./scripts/catalog.py --academy-dir "{academy}" add \
+   uv run scripts/catalog.py --academy-dir "{academy}" add \
      --track {t} --course {c} --module-id {module-id} \
      --title "{title}" --level {level} --source-story {key} \
      --concepts {concept-id},{other-concepts-covered}

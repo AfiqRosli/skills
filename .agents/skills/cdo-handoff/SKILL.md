@@ -1,5 +1,5 @@
 ---
-name: 'cdo-handoff'
+name: cdo-handoff
 description: 'Writes and reads the shift handover — the file that lets a fresh Marshal instance cold-start mid-operation without devlog archeology. Use when the user requests to "write the handover", "end the shift", "resume the operation", or when closing any cdo session with live state.'
 ---
 
@@ -13,6 +13,12 @@ Sessions end; operations don't. `handover.md` is the single artifact that carrie
 
 **Your output:** on write — a regenerated `handover.md` from live state. On read — a JSON resume payload with freshness + integrity checks.
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+- `{orchestration_dir}` resolves per the `cdo:` config in `{project-root}/_bmad/config.yaml` (default `{project-root}/docs/orchestration`).
+
 ## On Activation
 
 Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}` default `{project-root}/docs/orchestration`). Missing → `cdo-setup`.
@@ -20,7 +26,7 @@ Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestrati
 ## Write
 
 ```bash
-uv run ./scripts/handover.py --orchestration-dir "{orch}" write \
+uv run scripts/handover.py --orchestration-dir "{orch}" write \
     --summary "{one-line session narrative}" --next-action "{the next right move}"
 ```
 
@@ -31,7 +37,7 @@ The script rebuilds `handover.md` from live state — batch snapshot, pool count
 ## Read
 
 ```bash
-uv run ./scripts/handover.py --orchestration-dir "{orch}" read
+uv run scripts/handover.py --orchestration-dir "{orch}" read
 ```
 
 Returns `{status, age_minutes, in_flight, escalations, pending_ceo, next_action, integrity_anomalies}`. `integrity_anomalies` non-empty means the handover claims state the ledger disagrees with — treat the ledger as truth and regenerate rather than trusting the stale story.

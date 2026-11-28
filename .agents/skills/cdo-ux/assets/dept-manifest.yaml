@@ -1,0 +1,144 @@
+# Department manifest — merged into {orchestration_dir}/capabilities.yaml by
+# cdo-ux setup. The CDO reads capabilities.yaml to discover what each
+# installed department can do.
+
+dept: cdo-ux
+label: UX & Experience Design
+backlog: ux               # backlogs/ux.md — seeded on install
+
+capabilities:
+
+  # The audit leg — a UI surface or delivered story checked against
+  # heuristics and craft bars by the specialist who owns that surface.
+  audit:
+    entry: cdo-ux
+    consumes: story/surface to audit (card touches/scope derive the surface)
+    produces: findings → story record; critical findings → signals inbox (LINE_STOP-class)
+    delegates-when-installed:
+      - wondelai-ux-heuristics                 # Nielsen/Krug audit
+      - wondelai-design-everyday-things        # affordance/feedback failures
+      - emilkowalski-break-ui                  # worst-case data stress
+      - emilkowalski-review-animations         # motion craft bar
+      - emilkowalski-improve-animations        # codebase-wide motion audit
+      - wondelai-refactoring-ui                # visual hierarchy/spacing/color
+      - wondelai-web-typography                # type surface
+      - wondelai-ios-hig-design                # iOS HIG conformance
+      - emilkowalski-mobile-native             # mobile-feel audit
+      - pbakaus-impeccable                     # holistic craft/a11y review
+      - leonxlnx-taste-skill                   # site-level anti-slop audit
+      - wondelai-steve-jobs-design-review      # simplicity/focus verdict
+      - wondelai-high-perf-browser             # perceived-performance surface
+      - wondelai-improve-retention             # activation/friction audit
+      - wondelai-cro-methodology               # conversion-funnel audit
+
+  # The design leg — experience artifacts for confirmed work. The pair
+  # DESIGN.md/EXPERIENCE.md belongs to bmad-ux when installed; motion and
+  # visual specs route to the craft families.
+  design:
+    entry: cdo-ux
+    consumes: confirmed card or story key with a UX surface
+    produces: experience spec artifacts under {orchestration_dir}/specs/ (or the delegate's own output)
+    delegates-when-installed:
+      - bmad-ux                                # DESIGN.md + EXPERIENCE.md pair
+      - bmad-agent-ux-designer                 # Sally — UX/UI specialist
+      - emilkowalski-prototype                 # live variant picker
+      - emilkowalski-pick-ui-library           # component library choices
+      - emilkowalski-animate                   # motion spec/implementation
+      - emilkowalski-choreograph               # multi-element motion
+      - emilkowalski-gestures                  # drag/swipe/sheet interactions
+      - wondelai-microinteractions             # trigger/rules/feedback detail
+      - wondelai-refactoring-ui                # tokens/hierarchy specs
+      - wondelai-web-typography                # type scale + pairing
+      - wondelai-ios-hig-design                # native iOS surface specs
+      - pbakaus-impeccable                     # design-system documentation
+      - wondelai-lean-ux                       # hypothesis-driven design
+      - wondelai-design-sprint                 # prototype-test cycle
+
+  # The research leg — interview scripts, JTBD reads, discovery cadence,
+  # user-voice recon. Produces research artifacts, not code.
+  research:
+    entry: cdo-ux
+    consumes: confirmed research item or an open question
+    produces: research artifact under {orchestration_dir}/research/
+    delegates-when-installed:
+      - wondelai-mom-test                      # non-leading interview scripts
+      - wondelai-jobs-to-be-done               # JTBD analysis
+      - wondelai-continuous-discovery          # weekly-touchpoint cadence
+      - bmad-deep-recon                        # user-voice research type
+
+  # The UX second signature — cards with a visual surface need this
+  # stamp beside P&D's. Signs the experience, not the product intent.
+  co-sign:
+    entry: cdo-ux
+    consumes: drafted alignment card with a non-n/a Visual Preview
+    produces: "- **UX co-sign:** {sign|revise|reject} stamp on the card"
+    delegates-when-installed:
+      - bmad-agent-ux-designer
+      - wondelai-ux-heuristics
+      - wondelai-design-everyday-things
+      - wondelai-steve-jobs-design-review
+
+  # Dispatch target — a confirmed ux item IS work (an audit to run, a
+  # spec to write, a research plan to execute). Executes through the
+  # leg the item's card names.
+  produce:
+    entry: cdo-ux
+    consumes: confirmed ux item card
+    produces: executed UX work + outcome journaled to ledger
+
+  # office-hours — open-ended design questions; advisory + read-only.
+  # No backlog/pipeline writes — journals to {orchestration_dir}/consult/.
+  # The consultant roster (references/consultants.md) is the lens set.
+  consult:
+    entry: cdo-ux
+    consumes: open question or topic — no backlog item required
+    produces: advice + dated consult note in {orchestration_dir}/consult/ux.md
+    delegates-when-installed:
+      - bmad-ux
+      - bmad-agent-ux-designer
+      - bmad-cis-design-thinking
+      - bmad-cis-agent-design-thinking-coach
+      - bmad-deep-recon
+      - wondelai-mom-test
+      - wondelai-jobs-to-be-done
+      - wondelai-continuous-discovery
+      - wondelai-ux-heuristics
+      - wondelai-design-everyday-things
+      - wondelai-steve-jobs-design-review
+      - wondelai-refactoring-ui
+      - wondelai-web-typography
+      - wondelai-top-design
+      - wondelai-ios-hig-design
+      - wondelai-microinteractions
+      - wondelai-lean-ux
+      - wondelai-design-sprint
+      - wondelai-hooked-ux
+      - wondelai-improve-retention
+      - wondelai-drive-motivation
+      - wondelai-influence-psychology
+      - wondelai-storybrand-messaging
+      - wondelai-made-to-stick
+      - wondelai-cro-methodology
+      - wondelai-scorecard-marketing
+      - wondelai-high-perf-browser
+      - emilkowalski-emil-design-eng
+      - emilkowalski-apple-design
+      - emilkowalski-break-ui
+      - emilkowalski-mobile-native
+      - emilkowalski-prototype
+      - emilkowalski-pick-ui-library
+      - emilkowalski-ask-sonner
+      - emilkowalski-learn-taste
+      - emilkowalski-animate
+      - emilkowalski-animate-expo
+      - emilkowalski-choreograph
+      - emilkowalski-gestures
+      - emilkowalski-animation-performance
+      - emilkowalski-animation-vocabulary
+      - emilkowalski-find-animation-opportunities
+      - emilkowalski-improve-animations
+      - emilkowalski-review-animations
+      - emilkowalski-remove-animations
+      - emilkowalski-write-swift
+      - pbakaus-impeccable
+      - leonxlnx-taste-skill

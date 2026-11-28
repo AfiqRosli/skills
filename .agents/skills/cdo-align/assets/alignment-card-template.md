@@ -24,6 +24,7 @@ grounded_against:
 - **Confidence:** {pct}%
 - **Sizing:** {lite|full}
 - **P&D co-sign:** {sign|revise|reject — rationale}  <!-- required when cdo-product is installed; `apply-decisions` warns on unsigned cards -->
+- **UX co-sign:** {sign|revise|reject — rationale | `n/a — no UI surface` | `n/a — cdo-ux not installed`}  <!-- required for UI-surface cards when cdo-ux is installed; advisory stamp, not filer-enforced -->
 
 ## Marshal's Read
 

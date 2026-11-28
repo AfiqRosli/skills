@@ -24,15 +24,20 @@ Communicate in `{communication_language}`; write documents in `{document_output_
 
 **Your output:** A completed story (`done` in both story doc and sprint yaml) plus a dev log under `{project-root}/docs/orchestration/devlog/<Channel>/<date>/<story-key>/` containing `index.md` (pipeline state + change journal) and `retrospective.md`.
 
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+
 ## On Activation
 
-Run the context pre-pass — it emits one JSON blob replacing manual globbing and parsing (run `./scripts/resolve-context.py --help` for details; if Python is unavailable, do the equivalent reads yourself):
+Run the context pre-pass — it emits one JSON blob replacing manual globbing and parsing (run `scripts/resolve-context.py --help` for details; if Python is unavailable, do the equivalent reads yourself):
 
 ```bash
-python ./scripts/resolve-context.py [--story KEY] [--from STEP] [--lite]
+python scripts/resolve-context.py [--story KEY] [--from STEP] [--lite]
 ```
 
-It returns: config values, `sprint_status` path, `release`, `story_location`, resolved `story_key` + source (`arg`/`resume`/`backlog`), `story_file`, `devlog_dir`, resume state, backlog list, `mode` (full/lite), and a `preflight` block (owner skills present, `bun`, git, `scripts_present` from package.json, `changed_files` from git). Then read `./references/pipeline.md` and `./references/devlog-conventions.md` and run the pipeline.
+It returns: config values, `sprint_status` path, `release`, `story_location`, resolved `story_key` + source (`arg`/`resume`/`backlog`), `story_file`, `devlog_dir`, resume state, backlog list, `mode` (full/lite), and a `preflight` block (owner skills present, `bun`, git, `scripts_present` from package.json, `changed_files` from git). Then read `references/pipeline.md` and `references/devlog-conventions.md` and run the pipeline.
 
 **Activation verification — before any state is mutated:**
 
@@ -42,7 +47,7 @@ It returns: config values, `sprint_status` path, `release`, `story_location`, re
 
 ## Pipeline
 
-Thirteen steps, executed in order. `./references/pipeline.md` has the full per-step spec — gates, fix loops, logging, and exit conditions. Steps marked **GATE** halt for explicit user approval via `ask_user_question`; never proceed past a gate on silence or assumption. Prefix every gate prompt with `Step N/13` so the user knows where they are.
+Thirteen steps, executed in order. `references/pipeline.md` has the full per-step spec — gates, fix loops, logging, and exit conditions. Steps marked **GATE** halt for explicit user approval via `ask_user_question`; never proceed past a gate on silence or assumption. Prefix every gate prompt with `Step N/13` so the user knows where they are.
 
 | #   | Step                | Owner / action                                                | Gate or loop                        |
 | --- | ------------------- | ------------------------------------------------------------- | ----------------------------------- |
@@ -53,11 +58,11 @@ Thirteen steps, executed in order. `./references/pipeline.md` has the full per-s
 | 5   | post-dev-sync       | snapshot + env/lockfile parity + lite-mode decision (no build checks) | hygiene fix loop    |
 | 6   | audits              | per-lens parallel subagents: alignment ∥ security agents ∥ 3 review lenses (lite: 1 combined) | — |
 | 7   | remediate           | merged severity-ordered fix loop + delta re-verify            | loop until no blocking findings     |
-| 8   | health-check        | `./scripts/health-check.py` — the single authoritative run (no dev-server/browser — user runs it) | fix loop until clean |
+| 8   | health-check        | `scripts/health-check.py` — the single authoritative run (no dev-server/browser — user runs it) | fix loop until clean |
 | 9   | review              | devlog sweep + publish check → present work for user review   | **GATE** (ad-hoc rework loop)       |
 | 10  | retrospective       | `devlog.py metrics` + story-scoped retro → `retrospective.md` | —                                   |
 | 11  | story-sync          | story doc as-built update + downstream impact annotations     | —                                   |
-| 12  | mark-done           | `./scripts/mark-done.py` — story doc + sprint yaml → `done`   | —                                   |
+| 12  | mark-done           | `scripts/mark-done.py` — story doc + sprint yaml → `done`   | —                                   |
 | 13  | ship                | routed ship: `cdo-git-quick-push` (story-scoped tree) ∥ `cdo-git-push` (mixed/multi-commit) + `cdo-git-pr-message` for PRs | **GATE** (auto-defer in non-guided modes) |
 
 ## Gate Policies
@@ -72,7 +77,7 @@ Thirteen steps, executed in order. `./references/pipeline.md` has the full per-s
 
 ## State & Resume
 
-The dev log's `index.md` frontmatter holds the `pipeline:` checklist — the single source of truth for progress. Bookkeep it via `./scripts/devlog.py` (`init` / `set` / `get` / `append` / `metrics` / `snapshot` / `coverage` / `sweep`) rather than editing frontmatter by hand. `--from <step>` overrides the checklist position.
+The dev log's `index.md` frontmatter holds the `pipeline:` checklist — the single source of truth for progress. Bookkeep it via `scripts/devlog.py` (`init` / `set` / `get` / `append` / `metrics` / `snapshot` / `coverage` / `sweep`) rather than editing frontmatter by hand. `--from <step>` overrides the checklist position.
 
 ## Hard Rules
 

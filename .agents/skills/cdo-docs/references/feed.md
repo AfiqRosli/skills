@@ -5,7 +5,7 @@ Shipped work is docs debt until documented. Feed makes the source material arriv
 ## Run
 
 ```bash
-uv run ./scripts/feed.py --orchestration-dir "{orchestration_dir-resolved}"
+uv run scripts/feed.py --orchestration-dir "{orchestration_dir-resolved}"
 ```
 
 ## Semantics

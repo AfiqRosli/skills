@@ -1,5 +1,5 @@
 ---
-name: 'cdo-batch'
+name: cdo-batch
 description: 'Executes one confirmed story end-to-end inside its own dispatch session — readiness gate, per-story lock claim, pipeline invocation, chain legs, ledger outcome, lock release. Spawned by spawn-dispatch.py (cdo-review/Marshal) or invoked directly. Use when the user requests to "dispatch a story", "run the batch", "start the next item", or a spawn prompt routes here.'
 ---
 
@@ -11,11 +11,17 @@ The **worker contract** for one story's delivery. You run inside a dedicated ses
 
 **Args:** `--story {key}` (required — this skill executes named work, it doesn't pick) · `--session {name}` (the identity a spawn prompt baked in — default `w-{key}-{ts}`; the lock and ledger attribute work to it) · `--headless`/`-H` (same flow, errors become JSON)
 
-**Your output:** one story carried from confirmed to a terminal outcome — `done` advanced through `verify` → `ship`, running the `feed` legs on ship (knowledge extraction is a manual post-ship leg — never spawned, never run inline), or a refusal/quarantine with precise reasons — plus a **devlog** at `docs/orchestration/devlog/<Channel>/<date>/<key>/` journaling the arc (same format as cdo-code-e2e's devlogs; see `./references/devlog-conventions.md`).
+**Your output:** one story carried from confirmed to a terminal outcome — `done` advanced through `verify` → `ship`, running the `feed` legs on ship (knowledge extraction is a manual post-ship leg — never spawned, never run inline), or a refusal/quarantine with precise reasons — plus a **devlog** at `docs/orchestration/devlog/<Channel>/<date>/<key>/` journaling the arc (same format as cdo-code-e2e's devlogs; see `references/devlog-conventions.md`).
 
 ## Role
 
 Act as dispatch control for exactly one story: the pool boundary is absolute — only Operator-confirmed items move, and a failed gate reports why instead of improvising. You own this story end-to-end; you own nothing else.
+
+## Resolution rules
+
+- Bare paths and `{skill-root}` (e.g. `references/foo.md`) resolve from this skill's installed directory.
+- `{project-root}` → the project working directory.
+- `{orchestration_dir}` resolves per the `cdo:` config in `{project-root}/_bmad/config.yaml` (default `{project-root}/docs/orchestration`).
 
 ## On Activation
 
@@ -24,7 +30,7 @@ Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestrati
 ## 1. Readiness Gate
 
 ```bash
-uv run ./scripts/dispatch.py --orchestration-dir "{orch}" check {key} \
+uv run scripts/dispatch.py --orchestration-dir "{orch}" check {key} \
     --stall-timeout-minutes {n} [--env-file {path-to-.env}]
 ```
 
@@ -36,7 +42,7 @@ uv run ./scripts/dispatch.py --orchestration-dir "{orch}" check {key} \
 ## 2. Claim
 
 ```bash
-uv run ./scripts/dispatch.py --orchestration-dir "{orch}" claim {key} --session "{session}" --step dispatch
+uv run scripts/dispatch.py --orchestration-dir "{orch}" claim {key} --session "{session}" --step dispatch
 ```
 
 The claim writes `locks/{key}.lock`, flips the story to `in-flight` with a `step_started` timestamp (the watchdog's heartbeat), and removes it from `pool.confirmed`. A refused claim is a stop, not a retry — check `locks/` and the story's ledger state first.
@@ -44,12 +50,12 @@ The claim writes `locks/{key}.lock`, flips the story to `in-flight` with a `step
 **Devlog — attach now.** Once the claim lands, resolve and attach the story's devlog. It's the audit spine for everything after — every leg boundary journals to it.
 
 ```bash
-uv run ./scripts/devlog.py path --key {key} --project-root "{project-root}"
-uv run ./scripts/devlog.py attach {dir} --story-key {key} --release {rel-from-path} \
+uv run scripts/devlog.py path --key {key} --project-root "{project-root}"
+uv run scripts/devlog.py attach {dir} --story-key {key} --release {rel-from-path} \
     --session "{session}" --dept {dept} --backlog {backlog} --card {card-path} \
     [--pipeline --sprint-status {sprint_yaml} --story-file {path}]  # when path reports shared_with_pipeline
-uv run ./scripts/devlog.py set {dir} readiness done
-uv run ./scripts/devlog.py set {dir} claim done
+uv run scripts/devlog.py set {dir} readiness done
+uv run scripts/devlog.py set {dir} claim done
 ```
 
 `path` checks the sprint yamls first: a sprint story resolves to the same `Channel/date` folder cdo-code-e2e derives, so a code dispatch shares one devlog — pass `--pipeline` then so the index carries cdo-code-e2e's `pipeline.steps` (its resume contract) alongside your grafted `dispatch:` block. Keys not in any sprint yaml land under the **current sprint's** `Channel/date` — devlogs follow the sprint, not the app version (`CDO/<today>` only survives when the repo has no sprint yaml at all). Then append your opening entry (`append --title "Dispatch opened" --step 2 --of 8`): card, backlog, session, what the readiness gate saw.
@@ -59,14 +65,14 @@ uv run ./scripts/devlog.py set {dir} claim done
 Route by backlog → department `produce` capability from `capabilities.yaml`:
 
 - Look up the item's backlog in `{backlog_map}`, find the dept owning it in `capabilities.yaml` (`departments.{dept}.capabilities.produce.entry`) and invoke that capability with the story key. `check` reports `produce_entry`/`dept` and flags a missing `produce` — treat `ready: false` on that reason as a pre-claim stop.
-- **Pass the devlog dir with the invocation** — the producing dept journals its own decision entries (literal Before/After per file per `./references/devlog-conventions.md`) into `{dir}`; standalone invocations without a dir simply skip journaling. For `code` items the dir is already the cdo-code-e2e path — the dept's pipeline writes its journal there; you add dispatch-level entries only.
+- **Pass the devlog dir with the invocation** — the producing dept journals its own decision entries (literal Before/After per file per `references/devlog-conventions.md`) into `{dir}`; standalone invocations without a dir simply skip journaling. For `code` items the dir is already the cdo-code-e2e path — the dept's pipeline writes its journal there; you add dispatch-level entries only.
 - **`code` backlog special case:** `cdo-eng` owns `produce` when registered. If `cdo-eng` is absent but `cdo-code-e2e` is installed, invoke `cdo-code-e2e --story {key}` directly — the direct path is the fallback, not the preference.
 - Missing dept module or missing `cdo-code-e2e` → capability gap: record outcome `blocked` with a precise reason (`cdo-eng absent`, `cdo-code-e2e not installed`) and release the lock.
 
 Let the pipeline run — your job during it is the **heartbeat**, not interference. At each step boundary (and at least every `{stall_timeout_minutes}` on long steps) refresh the liveness timestamps, or a legitimately-slow step reads as a stall and the janitor will break your live lock:
 
 ```bash
-uv run ./scripts/dispatch.py --orchestration-dir "{orch}" heartbeat {key} --session "{session}" --step {current-step}
+uv run scripts/dispatch.py --orchestration-dir "{orch}" heartbeat {key} --session "{session}" --step {current-step}
 ```
 
 Each heartbeat boundary is also a devlog beat: `devlog.py set {dir} produce in-progress` when the produce leg starts, `append` a short entry when it returns (invoke → outcome — the dept's own decision entries carry the detail).
@@ -74,7 +80,7 @@ Each heartbeat boundary is also a devlog beat: `devlog.py set {dir} produce in-p
 ## 4. Record Outcome and Drive the Chain
 
 ```bash
-uv run ./scripts/dispatch.py --orchestration-dir "{orch}" outcome {key} \
+uv run scripts/dispatch.py --orchestration-dir "{orch}" outcome {key} \
     --status {done|verified|shipped|blocked|killed|deferred} --findings "..." \
     --reason "..." --burn {units}
 ```
@@ -97,14 +103,14 @@ If a mid-chain leg leaves the story stuck (verify never recorded, ship refused),
 **Devlog close-out first.** Before the lock goes, the devlog must stand on its own — a reader landing from the docs sidebar gets the whole arc without you:
 
 ```bash
-uv run ./scripts/devlog.py sweep {dir}
-uv run ./scripts/devlog.py lint {dir}
+uv run scripts/devlog.py sweep {dir}
+uv run scripts/devlog.py lint {dir}
 ```
 
-`lint` failures are formatting bugs in entries you (or the produce leg) wrote — fix them. Then write `retrospective.md` beside `index.md` from `./assets/retro-template.md` (dispatch-scoped: what shipped, what struggled, what the next dispatch should know), `set {dir} release done`, and append the close-out entry — terminal status, commit/lane if shipped, review spawned.
+`lint` failures are formatting bugs in entries you (or the produce leg) wrote — fix them. Then write `retrospective.md` beside `index.md` from `assets/retro-template.md` (dispatch-scoped: what shipped, what struggled, what the next dispatch should know), `set {dir} release done`, and append the close-out entry — terminal status, commit/lane if shipped, review spawned.
 
 ```bash
-uv run ./scripts/dispatch.py --orchestration-dir "{orch}" release {key} --session "{session}"
+uv run scripts/dispatch.py --orchestration-dir "{orch}" release {key} --session "{session}"
 ```
 
 `release` requires `--session` naming the lock holder (`--force` is for stale-lock breaks by recovery, not workers). Release at terminal state — the story is yours until an outcome records.
@@ -114,7 +120,7 @@ uv run ./scripts/dispatch.py --orchestration-dir "{orch}" release {key} --sessio
 **Delivered-review trigger (last act, any terminal state):** whether your story `shipped`, `blocked`, got `killed` or `deferred` — trigger its independent review before you exit. Successes get audited, failures get a postmortem; the Operator should see either in minutes, not on the next wake:
 
 ```bash
-uv run ./scripts/delivery-note.py --orchestration-dir "{orch}" spawn-review {key}
+uv run scripts/delivery-note.py --orchestration-dir "{orch}" spawn-review {key}
 ```
 
 This launches a separate worker session (`r-{key}` — Devin Cloud under `dispatch_target: cloud`, detached `devin -p` under local) that audits the delivery fresh-eyed and files Marshal's verdict onto `## Delivered`. You spawn the reviewer — you do **not** do the review: your self-report would be the worker grading its own homework. A refusal (already reviewed, already spawned, devin missing) is not your problem — a later wake catches it.

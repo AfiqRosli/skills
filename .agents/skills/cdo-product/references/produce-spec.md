@@ -17,7 +17,7 @@ Confirmed alignment card in, spec artifact out — the depth the work warrants.
 When the owner's skill is installed, delegate rather than re-derive — owner skills are invoked, never re-implemented:
 
 - PRD-shaped → `bmad-prd`
-- UX/interface-heavy → `bmad-ux` for the spec pass
+- UX/interface-heavy → `cdo-ux design` when the dept is installed (`capabilities.yaml` `departments.cdo-ux`) — the design office owns experience artifacts; fall back to `bmad-ux` directly when it isn't
 - story-file conventions → `bmad-create-story` — CDO-shaped stories arrive pre-seeded (skeleton at `{story_location}/{key}.md` + sprint-yaml entry minted by `shape-story.py` at intake): enrich the existing file to full context, never re-mint the key or clobber the shaped spec
 
 Missing delegates → produce the artifact internally; a lean complete spec beats a missing one.

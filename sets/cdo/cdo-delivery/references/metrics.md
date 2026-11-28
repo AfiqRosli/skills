@@ -3,7 +3,7 @@
 Delivery-ops health read from the ledger, not vibes:
 
 ```bash
-uv run ./scripts/metrics.py --orchestration-dir "{orch}"
+uv run scripts/metrics.py --orchestration-dir "{orch}"
 ```
 
 ## Reading the digest

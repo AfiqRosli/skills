@@ -5,7 +5,7 @@ The retroactive half of the visibility contract: pages that exist but are unreac
 ## Run
 
 ```bash
-uv run ./scripts/audit.py --orchestration-dir "{orchestration_dir-resolved}" \
+uv run scripts/audit.py --orchestration-dir "{orchestration_dir-resolved}" \
     --project-root "{project-root-resolved}"
 ```
 

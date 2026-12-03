@@ -293,6 +293,28 @@ def flip_backlog(backlog_dir: Path, backlog: str, key: str, new_mark: str, note:
     return True
 
 
+def flip_backlog_marker(backlog_dir: Path, key: str, new_mark: str,
+                        note: str = "") -> bool:
+    """TWIN CONTRACT — mirrors cdo-batch dispatch.py's flip_backlog
+    (globs every backlog, matches any marker state). The two are twinned
+    because org scripts never invoke across skill boundaries; edit one,
+    check the other. Distinct from flip_backlog above, which is the
+    alignment-time `[A]`-scoped flip."""
+    for bf in backlog_dir.glob("*.md"):
+        text = bf.read_text(encoding="utf-8")
+        pat = re.compile(rf"^(- )\[([xA\- ])\]( {re.escape(key)}\b)(.*)$", re.M)
+        m = pat.search(text)
+        if not m:
+            continue
+        suffix = m.group(4)
+        if note:
+            suffix = (suffix + f" — {note}") if suffix else f" — {note}"
+        text = text[:m.start()] + f"{m.group(1)}[{new_mark}]{m.group(3)}{suffix}" + text[m.end():]
+        bf.write_text(text, encoding="utf-8")
+        return True
+    return False
+
+
 def graduate_review_docs(orch: Path, key: str, checklist: list,
                          ledger: dict, date: str) -> dict:
     """A resolved line carrying `| review: alignment/reviews/...` means the
@@ -512,7 +534,7 @@ def cleanup_dead_worktrees(proj_root: Path, orch: Path,
     rules to cdo-platform's sweep-worktrees.py (the shared
     implementation — watch.py's janitor uses it too); just-rejected
     keys are passed through as --skip-key so their trees survive the
-    rollback/reshape escalation."""
+    redispatch/rollback/reshape escalation."""
     script = proj_root / ".agents" / "skills" / "cdo-platform" / \
         "scripts" / "sweep-worktrees.py"
     cmd = [sys.executable, str(script), "--project-root", str(proj_root),
@@ -810,7 +832,10 @@ def main():
             # the work already shipped, so the verdict can't just mark the
             # line. The Marshal's verdict steers what kind: flagged:card-* on
             # the delivery review means the ALIGNMENT was wrong (reshape),
-            # anything else means the DELIVERY was wrong (rollback). Deferred
+            # anything else means the DELIVERY was wrong — and a wrong
+            # delivery re-runs the same story fix-forward (redispatch),
+            # never spawns a new one; rollback only when the note reserves
+            # it for never-should-have-shipped work. Deferred
             # below — inserting now would let checklist_apply instantly
             # resolve the fresh `- [ ] {key}` escalation line.
             st = (ledger.get("stories") or {}).get(key) or {}
@@ -824,8 +849,53 @@ def main():
                     confirmed_delivered = True
             if "Delivered" in sections and verdict == "reject" \
                     and st.get("delivery_review"):
-                result["escalated"] = "reshape" if str(dv).startswith(
-                    "flagged:card") else "rollback"
+                # steering: card-wrong → reshape; delivery-wrong →
+                # redispatch-fix (the same story re-runs fix-forward —
+                # a delivery problem never spawns a new story). Rollback
+                # is the reserved exception for work that should never
+                # have shipped at all — the COLLECTION layer reads that
+                # intent and writes it as a structured `steering` field on
+                # the staged decision; this script routes on the field
+                # literally, never infers intent from note prose.
+                steering = str(dec.get("steering") or "").strip().lower()
+                if steering and steering not in ("rollback", "redispatch"):
+                    result["warning"] = (result.get("warning", "") +
+                                         f" unknown steering {steering!r} "
+                                         f"on {key} — treated as "
+                                         "redispatch").strip()
+                    steering = ""
+                if str(dv).startswith("flagged:card"):
+                    result["escalated"] = "reshape"
+                elif steering == "rollback":
+                    result["escalated"] = "rollback"
+                else:
+                    result["escalated"] = "redispatch"
+                    # make it mechanically real, not just advocacy: the
+                    # story enters pool.quarantined NOW so the standard
+                    # repair path (cdo-eng repair → reconfirm → confirmed
+                    # pool → redispatch) carries it fix-forward. Lane
+                    # commits stay — fixes land on top of the shipped work.
+                    qlist = ledger["pool"].setdefault("quarantined", [])
+                    if not any(isinstance(q, dict) and q.get("key") == key
+                               for q in qlist):
+                        qlist.append({
+                            "key": key,
+                            "reason": (f"delivery rejected — redispatch "
+                                       f"fix-forward: {note or 'see review doc'}"),
+                        })
+                    st["status"] = "quarantined"
+                    st.setdefault("findings", []).append(
+                        f"{date} {hm} delivery rejected at Operator review — "
+                        f"redispatch fix-forward: {note or 'see review doc'}")
+                    # TWIN CONTRACT — the quarantine write above reproduces
+                    # cdo-batch dispatch.py's quarantine action (pool
+                    # mutation + status flip + backlog flip). The two are
+                    # twinned because org scripts never invoke across skill
+                    # boundaries; edit one, check the other.
+                    flip_backlog_marker(
+                        backlog_dir, key, "-",
+                        f"delivery rejected — redispatch fix-forward")
+                    result["quarantined_for_redispatch"] = True
             elif "Delivered" in sections and verdict == "reject" \
                     and st.get("status") in (
                         "shipped", "blocked", "killed", "deferred"):
@@ -908,10 +978,15 @@ def main():
                 esc = (f"- [ ] {key} — delivered work rejected "
                        f"({note or 'no note'}) — review record missing, "
                        "triage manually")
-            else:
+            elif result["escalated"] == "rollback":
                 esc = (f"- [ ] {key} — delivered work rejected "
                        f"({note or 'see review doc'}) — rollback via "
                        "cdo-platform?")
+            else:
+                esc = (f"- [ ] {key} — delivered work rejected "
+                       f"({note or 'see review doc'}) — redispatch same "
+                       "story fix-forward: cdo-eng repair with the review "
+                       "findings as its fix list → reconfirm")
             insert_at = next(
                 (i + 1 for i, l in enumerate(checklist)
                  if l.strip().startswith("## Escalations")),
@@ -985,7 +1060,7 @@ def main():
         # Delivered CONFIRMS trigger the worktree cleanup — "kept until
         # reviewed and approved, then cleaned up" (watch janitor
         # backstops); just-rejected keys keep their trees while the
-        # rollback/reshape escalation is live
+        # redispatch/rollback/reshape escalation is live
         "worktrees": wt_report,
         # and converge the ship-target branch to the lane tip so the
         # checkout being reviewed against actually shows the shipped work

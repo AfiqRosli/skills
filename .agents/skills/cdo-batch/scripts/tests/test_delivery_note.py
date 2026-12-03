@@ -51,7 +51,8 @@ def make_orch(root: Path, stories=None, checklist_sections=("## Delivered",)):
 def write_review_doc(orch: Path, key: str, attempt: int = 1) -> Path:
     doc = orch / "alignment" / "2026" / "10" / "14" / f"{key}.review-{attempt}.md"
     doc.write_text(f"# Review {key} attempt {attempt}\n\n## Evidence walked\n"
-                   "- card, ledger, diff\n", encoding="utf-8")
+                   "- card, ledger, diff\n\n## Manual QA walkthrough\n\n"
+                   "- A. step one — expect result\n", encoding="utf-8")
     return doc
 
 
@@ -61,7 +62,8 @@ def write_staged_review(orch: Path, key: str, attempt: int = 1) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     doc = d / f"{key}.review-{attempt}.md"
     doc.write_text(f"# Review {key} attempt {attempt}\n\n## Evidence walked\n"
-                   "- card, ledger, diff\n", encoding="utf-8")
+                   "- card, ledger, diff\n\n## Manual QA walkthrough\n\n"
+                   "- A. step one — expect result\n", encoding="utf-8")
     return doc
 
 
@@ -93,6 +95,27 @@ class TestDeliveryNote(unittest.TestCase):
             write_review_doc(orch, "S1")
             proc, data = run_dn(orch, "file", "S1", "--verdict", "sound",
                                 "--note", "doc-backed now")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_file_requires_walkthrough_section(self):
+        """Section-before-line: a per-story review doc without a Manual QA
+        walkthrough heading is refused — presence is determinism, hollow
+        sections stay reviewer judgment."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp), stories={"S1": "shipped"})
+            doc = write_review_doc(orch, "S1")
+            # strip the walkthrough section
+            text = doc.read_text(encoding="utf-8")
+            doc.write_text(text.split("## Manual QA walkthrough")[0],
+                           encoding="utf-8")
+            proc, data = run_dn(orch, "file", "S1", "--verdict", "sound",
+                                "--note", "no walkthrough")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("Manual QA walkthrough", data["reason"])
+            # restore the section → files clean
+            write_review_doc(orch, "S1")
+            proc, data = run_dn(orch, "file", "S1", "--verdict", "sound",
+                                "--note", "walkthrough present")
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_file_writes_line_stamp_and_section(self):

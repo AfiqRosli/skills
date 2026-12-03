@@ -389,6 +389,18 @@ def cmd_file(orch: Path, args) -> dict:
         return {"status": "refused",
                 "reason": f"doc must live under the orchestration dir: {doc}"}
 
+    # doc-before-line extends to section-before-line: a per-story review
+    # doc must carry the Manual QA walkthrough section the Operator's
+    # hands-on verification reads. Presence is determinism — hollowness
+    # stays the reviewer's/Marshal's judgment. Wave reviews file through
+    # file-wave and are exempt by construction.
+    doc_text = doc.read_text(encoding="utf-8", errors="replace")
+    if not re.search(r"^#{1,6}\s+.*manual qa walkthrough", doc_text,
+                     re.I | re.M):
+        return {"status": "refused",
+                "reason": f"assessment doc lacks a Manual QA walkthrough "
+                          f"section: {doc} — the review contract requires it"}
+
     checklist_path = orch / "alignment-checklist.md"
     if not checklist_path.is_file():
         return {"status": "error",

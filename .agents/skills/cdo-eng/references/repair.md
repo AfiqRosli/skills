@@ -12,7 +12,7 @@ Read the item's ledger findings + quarantine reason + last devlog — `cdo-setup
 
 ## The bound
 
-Repair is bounded — one focused pass. If the fix needs more than a contained diff, it's a new story, not a repair: say so and let Marshal decide.
+Repair is bounded — one focused pass on THIS story. A delivery problem never spawns a new story: if the fix needs more than a contained diff, the answer is still the same story — escalate back to Marshal with the precise fix list so the item is redispatched fix-forward (same key, same card, the review findings as its scope), not re-shaped as new work. Reserve "this is genuinely different work" for scope the card never asked for — that's a reshaped-card conversation, and even then the card is edited, not the story re-minted.
 
 ## Output
 

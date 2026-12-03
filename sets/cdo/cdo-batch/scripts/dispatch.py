@@ -302,7 +302,12 @@ def dept_produce_entry(orch: Path, key: str):
 
 def flip_backlog(orch: Path, key: str, new_mark: str, note: str = "") -> bool:
     """Flip the marker on key's backlog line, preserving the rest of the line
-    (title/size/deps metadata lives after the key — don't destroy it)."""
+    (title/size/deps metadata lives after the key — don't destroy it).
+
+    TWIN CONTRACT — cdo-review apply-decisions.py's flip_backlog_marker
+    mirrors this implementation for its redispatch-quarantine write. The
+    two are twinned because org scripts never invoke across skill
+    boundaries; edit one, check the other."""
     for bf in (orch / "backlogs").glob("*.md"):
         text = bf.read_text(encoding="utf-8")
         pat = re.compile(rf"^(- )\[([xA\- ])\]( {re.escape(key)}\b)(.*)$", re.M)
@@ -493,6 +498,9 @@ def main():
         emit({"status": "recorded", "key": key, "outcome": st["status"]}, 0, args.output)
 
     if args.action == "quarantine":
+        # TWIN CONTRACT — this transition (pool mutation + status flip +
+        # backlog flip) is reproduced by cdo-review apply-decisions.py's
+        # redispatch path; edit one, check the other.
         ledger["pool"]["confirmed"] = [k for k in ledger["pool"]["confirmed"] if k != key]
         if not any(q.get("key") == key for q in ledger["pool"]["quarantined"]
                    if isinstance(q, dict)):

@@ -172,10 +172,12 @@ class TestApplyDecisions(unittest.TestCase):
             head = archived[0].read_text(encoding="utf-8")[:200]
             self.assertIn("<!-- reject", head)
 
-    def test_reject_delivered_files_rollback_escalation(self):
+    def test_reject_delivered_files_redispatch_escalation(self):
         """Rejecting a `## Delivered` item must leave an OPEN escalation —
         inserting it before checklist_apply would mark the fresh line
-        resolved in the same pass (ordering regression test)."""
+        resolved in the same pass (ordering regression test). Delivery-wrong
+        steers redispatch-fix — the same story re-runs fix-forward, never
+        a new story; rollback is the note-reserved exception."""
         with tempfile.TemporaryDirectory() as tmp:
             orch = make_orch(Path(tmp))
             ledger = yaml.safe_load(
@@ -186,6 +188,9 @@ class TestApplyDecisions(unittest.TestCase):
             }
             (orch / "flow-ledger.yaml").write_text(
                 yaml.safe_dump(ledger), encoding="utf-8")
+            bl = orch / "backlogs" / "code.md"
+            bl.write_text(bl.read_text(encoding="utf-8") + "- [x] S9\n",
+                          encoding="utf-8")
             cl = orch / "alignment-checklist.md"
             cl.write_text(cl.read_text() +
                           "\n## Delivered\n\n- [ ] S9 — shipped, verdict sound\n",
@@ -197,7 +202,85 @@ class TestApplyDecisions(unittest.TestCase):
             checklist = cl.read_text(encoding="utf-8")
             self.assertIn("- [x] S9 — shipped", checklist)  # delivered resolved
             self.assertIn("- [ ] S9 — delivered work rejected", checklist)
+            self.assertIn("redispatch same story fix-forward", checklist)
+            self.assertTrue(any("redispatch" in a.get("escalated", "")
+                                for a in data["applied"]))
+            # mechanically real: the story is quarantined so cdo-eng repair
+            # reconfirm redispatch carries it fix-forward
+            ledger = yaml.safe_load(
+                (orch / "flow-ledger.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(ledger["stories"]["S9"]["status"], "quarantined")
+            self.assertIn("S9", [q["key"] for q in ledger["pool"]["quarantined"]])
+            # the backlog surface must not contradict the ledger — the
+            # marker flips to [-] exactly like dispatch.py quarantine
+            backlog = (orch / "backlogs" / "code.md").read_text(
+                encoding="utf-8")
+            self.assertIn("[-] S9", backlog)
+
+    def test_reject_delivered_with_rollback_steering_files_rollback(self):
+        """Rollback is the reserved exception — the collection layer writes
+        it as a structured steering field when the Operator means
+        never-should-have-shipped; the script routes on the field
+        literally."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            ledger = yaml.safe_load(
+                (orch / "flow-ledger.yaml").read_text(encoding="utf-8"))
+            ledger.setdefault("stories", {})["S6"] = {
+                "status": "shipped",
+                "delivery_review": {"verdict": "flagged:delivery-value",
+                                    "at": "2026-10-15"},
+            }
+            (orch / "flow-ledger.yaml").write_text(
+                yaml.safe_dump(ledger), encoding="utf-8")
+            cl = orch / "alignment-checklist.md"
+            cl.write_text(cl.read_text() +
+                          "\n## Delivered\n\n- [ ] S6 — shipped, verdict flagged\n",
+                          encoding="utf-8")
+            proc, data = run_apply(orch, [{
+                "key": "S6", "verdict": "reject", "steering": "rollback",
+                "note": "should never have shipped",
+            }])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            checklist = cl.read_text(encoding="utf-8")
+            self.assertIn("rollback via", checklist)
             self.assertTrue(any("rollback" in a.get("escalated", "")
+                                for a in data["applied"]))
+            # rollback is not a repair loop item — no quarantine
+            ledger = yaml.safe_load(
+                (orch / "flow-ledger.yaml").read_text(encoding="utf-8"))
+            self.assertNotEqual(ledger["stories"]["S6"].get("status"),
+                                "quarantined")
+
+    def test_rollback_keyword_in_note_does_not_steer(self):
+        """Regression: the steering decision must not infer intent from note
+        prose — a note that merely MENTIONS rollback (even negated) still
+        files redispatch unless the structured steering field says
+        rollback."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            ledger = yaml.safe_load(
+                (orch / "flow-ledger.yaml").read_text(encoding="utf-8"))
+            ledger.setdefault("stories", {})["S7"] = {
+                "status": "shipped",
+                "delivery_review": {"verdict": "flagged:delivery-scope",
+                                    "at": "2026-10-15"},
+            }
+            (orch / "flow-ledger.yaml").write_text(
+                yaml.safe_dump(ledger), encoding="utf-8")
+            cl = orch / "alignment-checklist.md"
+            cl.write_text(cl.read_text() +
+                          "\n## Delivered\n\n- [ ] S7 — shipped, verdict flagged\n",
+                          encoding="utf-8")
+            proc, data = run_apply(orch, [{
+                "key": "S7", "verdict": "reject",
+                "note": "no need to rollback, just fix the validation",
+            }])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            checklist = cl.read_text(encoding="utf-8")
+            self.assertNotIn("rollback via", checklist)
+            self.assertIn("redispatch same story fix-forward", checklist)
+            self.assertTrue(any("redispatch" in a.get("escalated", "")
                                 for a in data["applied"]))
 
     def test_reject_card_flagged_files_reshape_escalation(self):

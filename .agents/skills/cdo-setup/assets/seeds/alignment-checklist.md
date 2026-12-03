@@ -30,7 +30,7 @@ confidence — what the machine knows it's unsure about goes first.
      Never the worker's self-report. Format:
      - [ ] {key} — {Marshal's one-line assessment} | verdict: sound|flagged
            | review: alignment/reviews/{key}.review-{n}.md | filed {ts}
-     Operator verdicts: confirm = accept delivery · reject = rollback escalation.
+     Operator verdicts: confirm = accept delivery · reject = redispatch the same story fix-forward (default) or rollback/reshape escalation when the note reserves it.
      Either verdict graduates the review doc beside the card's dated archive. -->
 
 ## Escalations

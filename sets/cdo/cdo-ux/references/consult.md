@@ -6,7 +6,7 @@ Open-ended design conversation. The user walks up to this office with a question
 
 ## Lens routing
 
-`--lens {alias}` scopes the advice to one consultant lens — `design-lead` | `research` | `usability` | `visual` | `motion` | `mobile` | `behavior` | `copy`. No lens given → pick by what the question is about — two lenses max; a question needing three is a work item wearing a question's clothes.
+`--lens {alias}` scopes the advice to one consultant lens — `design-lead` | `research` | `usability` | `visual` | `motion` | `video` | `mobile` | `behavior` | `copy`. No lens given → pick by what the question is about — two lenses max; a question needing three is a work item wearing a question's clothes.
 
 ## Contract
 

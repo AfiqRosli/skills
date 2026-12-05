@@ -4,7 +4,7 @@ A confirmed `ux.md` item IS work: an audit to run, a spec to write, a research p
 
 ## Input
 
-`{key}` → confirmed ux item. Read its card (`alignment/YYYY/MM/DD/{key}.md`) — the card's scope names the leg: a surface to audit runs `audit`, an experience/interface spec runs `design`, a research plan or synthesis runs `research`. A card naming several legs runs them in the card's order — research before design, design before audit on the same surface.
+`{key}` → confirmed ux item. Read its card (`alignment/YYYY/MM/DD/{key}.md`) — the card's scope names the leg: a surface to audit runs `audit`, an experience/interface spec runs `design`, a film/ad/social-video deliverable runs `video`, a research plan or synthesis runs `research`. A card naming several legs runs them in the card's order — research before design/video, design/video before audit on the same surface.
 
 ## Contract
 

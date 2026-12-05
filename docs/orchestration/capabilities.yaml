@@ -142,6 +142,7 @@ departments:
         - emilkowalski-break-ui
         - emilkowalski-review-animations
         - emilkowalski-improve-animations
+        - vid-claude-motion-director
         - wondelai-refactoring-ui
         - wondelai-web-typography
         - wondelai-ios-hig-design
@@ -172,6 +173,15 @@ departments:
         - pbakaus-impeccable
         - wondelai-lean-ux
         - wondelai-design-sprint
+      video:
+        entry: cdo-ux
+        consumes: confirmed video/film item card or existing video project slug
+        produces: video direction spec + direction-memory entry + motion-director
+          handoff
+        memory: '{orchestration_dir}/direction-memory/{project-slug}.yaml'
+        policy-map: '{project-root}/sets/cdo/cdo-ux/assets/direction-map.yaml'
+        delegates-when-installed:
+        - vid-claude-motion-director
       research:
         entry: cdo-ux
         consumes: confirmed research item or an open question
@@ -247,6 +257,7 @@ departments:
         - emilkowalski-write-swift
         - pbakaus-impeccable
         - leonxlnx-taste-skill
+        - vid-claude-motion-director
     delegates_probe:
       available:
       - wondelai-ux-heuristics
@@ -254,6 +265,7 @@ departments:
       - emilkowalski-break-ui
       - emilkowalski-review-animations
       - emilkowalski-improve-animations
+      - vid-claude-motion-director
       - wondelai-refactoring-ui
       - wondelai-web-typography
       - wondelai-ios-hig-design

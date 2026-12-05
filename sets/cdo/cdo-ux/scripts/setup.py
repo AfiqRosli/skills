@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["pyyaml"]
+# dependencies = ["pyyaml>=6.0"]
 # ///
 """cdo-ux department installer — deterministic half.
 
@@ -10,7 +10,7 @@
   3. merges `assets/dept-manifest.yaml` into `{orchestration_dir}/capabilities.yaml`
   4. registers the dept help row
   5. probes delegate skills — the consultant roster spans the synced
-     wondelai/emilkowalski/pbakaus/leonxlnx families plus bmad-ux
+     wondelai/emilkowalski/pbakaus/leonxlnx/vid families plus bmad-ux
 
 Usage:
   uv run setup.py --project-root /path/to/project [--orchestration-dir PATH]
@@ -34,11 +34,34 @@ DEPT = "cdo-ux"
 HELP_ROW = (
     'cdo-ux,cdo-ux,UX & Experience Design,UX,'
     '"Audit interfaces via delegated UX specialists, produce experience '
-    'artifacts, co-sign UX-surface cards.",workflow,'
-    '"audit|design|research|co-sign|setup",dispatch,cdo-batch,,false,'
+    'artifacts, direct video with project memory, co-sign UX-surface cards.",workflow,'
+    '"audit|design|video|research|co-sign|setup",dispatch,cdo-batch,,false,'
     'docs/orchestration/capabilities.yaml,'
-    '"UX findings, experience specs, research artifacts, co-sign stamps"\n'
+    '"UX findings, experience/video specs, direction memory, research artifacts, co-sign stamps"\n'
 )
+
+def portable_path(path: Path, root: Path) -> str:
+    """Return a project-relative path when possible; otherwise an exact local path."""
+    resolved = path.resolve()
+    try:
+        return "{project-root}/" + resolved.relative_to(root).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def resolve_capability_assets(manifest: dict, assets: Path, root: Path) -> None:
+    """Resolve skill-local asset references before capabilities leave the skill."""
+    video = (manifest.get("capabilities") or {}).get("video") or {}
+    policy = video.get("policy-map")
+    if not policy:
+        return
+    candidate = Path(str(policy))
+    if not candidate.is_absolute():
+        candidate = assets.parent / candidate
+    if not candidate.is_file():
+        raise FileNotFoundError(f"policy-map not found: {candidate}")
+    video["policy-map"] = portable_path(candidate, root)
+
 
 def collect_delegates(manifest: dict) -> list:
     """Ordered unique union of every capability's delegates-when-installed —
@@ -61,6 +84,8 @@ def parse_args():
                    default=str(Path(__file__).parent.parent / "assets"))
     p.add_argument("--skill-dirs", default=".agents/skills,.devin/skills",
                    help="comma-separated dirs to probe for delegate skills")
+    p.add_argument("--verbose", action="store_true",
+                   help="print install progress details to stderr")
     p.add_argument("-o", "--output")
     return p.parse_args()
 
@@ -91,6 +116,7 @@ def main():
     if not manifest_path.is_file():
         emit({"errors": [f"dept-manifest.yaml missing from {assets}"]}, 2, args.output)
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+    resolve_capability_assets(manifest, assets, root)
     delegates = collect_delegates(manifest)
 
     seeded, skipped = [], []
@@ -111,6 +137,8 @@ def main():
                   for d in args.skill_dirs.split(","))
         (found if hit else missing).append(skill)
     manifest["delegates_probe"] = {"available": found, "missing": missing}
+    if args.verbose:
+        print(f"delegates available={len(found)} missing={len(missing)}", file=sys.stderr)
     caps = yaml.safe_load(caps_path.read_text(encoding="utf-8")) or {} \
         if caps_path.is_file() else {}
     caps.setdefault("departments", {})[DEPT] = manifest
@@ -128,11 +156,19 @@ def main():
 
     help_csv = root / "_bmad" / "module-help.csv"
     help_registered = False
-    if help_csv.is_file() and ",cdo-ux," not in \
-            help_csv.read_text(encoding="utf-8"):
-        with open(help_csv, "a", encoding="utf-8", newline="") as f:
-            f.write(HELP_ROW)
-        help_registered = True
+    if help_csv.is_file():
+        lines = help_csv.read_text(encoding="utf-8").splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            if line.startswith("cdo-ux,"):
+                if line != HELP_ROW:
+                    lines[i] = HELP_ROW
+                    help_csv.write_text("".join(lines), encoding="utf-8")
+                    help_registered = True
+                break
+        else:
+            with open(help_csv, "a", encoding="utf-8", newline="") as f:
+                f.write(HELP_ROW)
+            help_registered = True
 
     emit({
         "status": "installed",

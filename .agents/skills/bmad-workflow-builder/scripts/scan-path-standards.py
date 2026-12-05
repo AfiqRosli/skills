@@ -211,6 +211,8 @@ def scan_skill(skill_path: Path, skip_fenced: bool = True) -> dict:
     files_scanned = []
     for md_file in md_files:
         rel = md_file.relative_to(skill_path)
+        if '.analysis' in rel.parts:
+            continue
         files_scanned.append(str(rel))
         file_findings = scan_file(md_file, skip_fenced)
         for f in file_findings:
@@ -275,6 +277,11 @@ def main() -> int:
         action='store_true',
         help='Also check inside fenced code blocks (by default they are skipped)',
     )
+    parser.add_argument(
+        '--verbose',
+        action='store_true',
+        help='Print scan progress details to stderr',
+    )
     args = parser.parse_args()
 
     if not args.skill_path.is_dir():
@@ -282,6 +289,9 @@ def main() -> int:
         return 2
 
     result = scan_skill(args.skill_path, skip_fenced=not args.include_fenced)
+    if args.verbose:
+        print(f"scanned {len(result['files_scanned'])} operative files; .analysis artifacts ignored",
+              file=sys.stderr)
     output = json.dumps(result, indent=2)
 
     if args.output:

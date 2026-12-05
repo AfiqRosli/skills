@@ -1,0 +1,81 @@
+# cdo-ux video-direction routing map. Data only; judgment stays in the prompt.
+version: 1
+
+policy:
+  intention_chain:
+    - purpose
+    - emotional_turn
+    - point_of_view
+    - audience_takeaway
+    - subject_action
+    - blocking
+    - framing
+    - lighting
+    - continuity
+    - platform_version
+  memory_root: "{orchestration_dir}/direction-memory"
+  memory_file: "{orchestration_dir}/direction-memory/{project-slug}.yaml"
+  owner_delegate: vid-claude-motion-director
+
+routes:
+  launch_video:
+    match: [launch film, launch video, product film]
+    delegate: vid-claude-motion-director
+    artifacts: [brief, look, shotlist, review_log, final_exports]
+  product_reel:
+    match: [product reel, showreel, demo reel]
+    delegate: vid-claude-motion-director
+    artifacts: [brief, look, shotlist, review_log, final_exports]
+  motion_ad:
+    match: [motion ad, video ad, ad creative]
+    delegate: vid-claude-motion-director
+    artifacts: [brief, look, shotlist, platform_matrix, review_log, final_exports]
+  social_video:
+    match: [social video, short-form video, reels, shorts, tiktok]
+    delegate: vid-claude-motion-director
+    artifacts: [brief, look, shotlist, platform_matrix, review_log, vertical_export]
+  animated_explainer:
+    match: [animated explainer, explainer video]
+    delegate: vid-claude-motion-director
+    artifacts: [brief, look, shotlist, review_log, final_exports]
+  interface_motion:
+    match: [interaction animation, ui motion, gesture, microinteraction]
+    delegate: emilkowalski-animate
+    artifacts: [motion_spec]
+  video_audit:
+    match: [audit video, review film, critique video]
+    delegate: vid-claude-motion-director
+    artifacts: [findings, review_log]
+
+# Memory schema authority is assets/direction-memory.template.yaml; do not duplicate it here.
+
+quality_gates:
+  before_build:
+    - real_material_collected
+    - look_locked_in_memory
+    - shotlist_matches_intention_chain
+    - platform_matrix_complete
+    - explicit_shotlist_approval_present
+  before_delivery:
+    - continuity_checked
+    - critique_scores_logged
+    - platform_versions_reframed_not_cropped
+    - export_handoff_confirmed
+    - memory_updated
+
+platform_defaults:
+  vertical_social:
+    aspect: "9:16"
+    hook_window_seconds: 2
+    sound: assume-on-but-legible-muted
+    safe_zones: required
+  square_feed:
+    aspect: "1:1"
+    hook_window_seconds: 2
+    sound: assume-on-but-legible-muted
+    safe_zones: required
+  wide:
+    aspect: "16:9"
+    hook_window_seconds: 3
+    sound: optional
+    safe_zones: platform-dependent

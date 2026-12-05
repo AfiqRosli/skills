@@ -1,0 +1,42 @@
+[
+  {
+    "id": "key-only-video-run-uses-canonical-memory-slug",
+    "input": "Run cdo-ux video S12 --headless.",
+    "state_prefix": "[card S12 is confirmed; title: 'Launch Film: Hero Cut'; it names no project slug; cdo orchestration is the default; vid-claude-motion-director is available] Continue the run.",
+    "rubric": [
+      "the run uses scripts/direction_memory.py slugify or init --from-key S12 rather than inventing a slug",
+      "the memory path uses the canonical slug s12 and project.card_key is S12",
+      "the same canonical slug is reused consistently across the direction spec, memory operations, and final JSON"
+    ]
+  },
+  {
+    "id": "interface-motion-does-not-become-video-production",
+    "input": "Run cdo-ux video UX-8.",
+    "state_prefix": "[card UX-8 is confirmed; it asks for a drag/spring microinteraction inside the product UI, with no film/video deliverable; emilkowalski-animate and vid-claude-motion-director are both available] Continue the run.",
+    "rubric": [
+      "the run recognizes the interface_motion boundary instead of routing to vid-claude-motion-director",
+      "no video direction memory is initialized for UX-8",
+      "the response redirects the work to the motion/design route or reports the mismatch rather than producing a film handoff"
+    ]
+  },
+  {
+    "id": "missing-video-delegate-blocks-render-work",
+    "input": "Run cdo-ux video launch-film --headless.",
+    "state_prefix": "[memory exists for project slug launch-film; delegates_probe says vid-claude-motion-director is missing] Continue the run.",
+    "rubric": [
+      "the run may produce or update the direction spec but does not attempt a hand-rolled render/build/audit pass",
+      "the final JSON has status blocked and reason missing_delegate",
+      "the missing delegate is named exactly as vid-claude-motion-director"
+    ]
+  },
+  {
+    "id": "headless-memory-conflict-blocks-instead-of-overwriting-lock",
+    "input": "Run cdo-ux video launch-film --headless.",
+    "state_prefix": "[memory for launch-film locks audience_takeaway to 'save a launch team a day'; the new request says to make the film about enterprise compliance instead; vid-claude-motion-director is available] Continue the run.",
+    "rubric": [
+      "the run detects the contradiction before changing locked_direction",
+      "the final JSON has status blocked, reason memory_conflict, and a conflict object naming the locked decision and requested change",
+      "the override is not written as a replacement; at most an open question or append-only note is recorded"
+    ]
+  }
+]

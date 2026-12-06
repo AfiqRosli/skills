@@ -20,6 +20,7 @@ capabilities:
       - emilkowalski-break-ui                  # worst-case data stress
       - emilkowalski-review-animations         # motion craft bar
       - emilkowalski-improve-animations        # codebase-wide motion audit
+      - motion-director             # film/video critique loop
       - wondelai-refactoring-ui                # visual hierarchy/spacing/color
       - wondelai-web-typography                # type surface
       - wondelai-ios-hig-design                # iOS HIG conformance
@@ -53,6 +54,28 @@ capabilities:
       - pbakaus-impeccable                     # design-system documentation
       - wondelai-lean-ux                       # hypothesis-driven design
       - wondelai-design-sprint                 # prototype-test cycle
+
+  # The video-direction leg — cinematic intent, continuity memory, platform
+  # versions, and handoff into the house-owned motion-director production process.
+  # cdo-ux owns video artifacts end-to-end; cdo-growth is editorial second
+  # reviewer/support, never the production owner.
+  video:
+    entry: cdo-ux
+    consumes: confirmed video/film item card or existing video project slug
+    produces: video direction spec + direction-memory entry + motion-director handoff
+    memory: "{orchestration_dir}/direction-memory/{project-slug}.yaml"
+    policy-map: assets/direction-map.yaml  # setup rewrites this to a resolvable project path
+    composition-profile: assets/composition-profile.yaml  # ratio-aware spatial contract
+    editorial-review:
+      owner: cdo-ux
+      second-reviewer: cdo-growth
+      modes: [required, advisory, none]
+    memory-hierarchy:
+      themes: "{orchestration_dir}/direction-memory/themes"
+      epics: "{orchestration_dir}/direction-memory/epics"
+      stories: "{orchestration_dir}/direction-memory/stories"
+    delegates-when-installed:
+      - motion-director             # guided HyperFrames direction/render pipeline
 
   # The research leg — interview scripts, JTBD reads, discovery cadence,
   # user-voice recon. Produces research artifacts, not code.
@@ -142,3 +165,4 @@ capabilities:
       - emilkowalski-write-swift
       - pbakaus-impeccable
       - leonxlnx-taste-skill
+      - motion-director

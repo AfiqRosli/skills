@@ -36,7 +36,7 @@ class TestSetup(unittest.TestCase):
             # fake synced UX delegates
             for skill in ("bmad-ux", "wondelai-ux-heuristics",
                           "emilkowalski-review-animations",
-                          "vid-claude-motion-director"):
+                          "motion-director"):
                 d = root / ".agents" / "skills" / skill
                 d.mkdir(parents=True)
                 (d / "SKILL.md").write_text("x")
@@ -47,7 +47,7 @@ class TestSetup(unittest.TestCase):
                           data["delegates"]["available"])
             self.assertIn("emilkowalski-review-animations",
                           data["delegates"]["available"])
-            self.assertIn("vid-claude-motion-director",
+            self.assertIn("motion-director",
                           data["delegates"]["available"])
             caps = yaml.safe_load((orch / "capabilities.yaml").read_text(encoding="utf-8"))
             dept = caps["departments"]["cdo-ux"]
@@ -66,8 +66,14 @@ class TestSetup(unittest.TestCase):
             proc, data = run_setup(root)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue((orch / "backlogs" / "ux.md").is_file())
+            self.assertTrue((orch / "backlogs" / "ux" / "365-daily-content" /
+                             "365-ig-reels.md").is_file())
+            self.assertTrue((orch / "backlogs" / "ux" / "meme-content" /
+                             "meme-ig-feed.md").is_file())
             cfg = yaml.safe_load((cfg_dir / "config.yaml").read_text(encoding="utf-8"))
             self.assertEqual(cfg["cdo"]["backlog_map"]["ux"], "backlogs/ux.md")
+            self.assertEqual(cfg["cdo"]["backlog_map"]["ux-programs"],
+                             "backlogs/ux")
 
     def test_updates_stale_help_row(self):
         with tempfile.TemporaryDirectory() as tmp:

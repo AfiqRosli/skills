@@ -11,7 +11,7 @@ The Operator's decision pass over everything the org queued for their eyes. Rend
 
 **Args:** `--item {key}` (one item) · `--all` (walk every pending item) · `--headless`/`-H` (emit the pending surface as JSON — decisions are human business; headless review is presentation only. Use `cdo-handoff`'s `handover.py read` for the pending-items payload, or `state-digest.py` for counts)
 
-**Your output:** applied decisions — confirmed items spawned into their own dispatch worker sessions (or pooled with reasons), corrections journaled, streak updated, requisitions recorded.
+**Your output:** applied decisions — confirmed items pooled with reasons, corrections journaled, streak updated, requisitions recorded. Confirmation never dispatches production by itself.
 
 ## Role
 
@@ -73,24 +73,29 @@ uv run .agents/skills/cdo-platform/scripts/push-lane.py --orchestration-dir "{or
 
 It fast-forward-checks `origin/{ship_target}`, pushes the newest signed `lane_sha`, and stamps `stories.{key}.pushed` — unsigned work that rode along is named in the report, never hidden. A non-FF refusal → report it; reconcile before re-signing. Nothing else may push: no worker, no ship leg, no ad-hoc `git push`.
 
-## Auto-dispatch — confirmation IS the dispatch order
+## Dispatch boundary — confirmation is pool eligibility only
 
-Never ask "should I run these?" — the Operator's confirm already answered. Unless `cdo.dispatch_mode` is `manual`, immediately after the apply pass:
+Never ask "should I run these?" because that question is not yours to answer either way — and never spawn production merely because cards were confirmed. The Operator's confirm means exactly one thing: the key enters `pool.confirmed` and becomes eligible for a later explicit dispatch instruction.
+
+After the apply pass:
+
+1. Report `newly_confirmed` and the current confirmed pool. Do **not** run `spawn-dispatch.py` and do **not** treat `ready-set.py` output as permission.
+2. Readiness may be computed for visibility, but it is advisory only: `ready-set.py` answers what *could* run, never what *may* run.
+3. Production starts only when the Operator explicitly says to dispatch (for example `dispatch X`, `dispatch X and Y`, or `dispatch all confirmed ux video items`). At that point freeze authorization first:
 
 ```bash
-uv run .agents/skills/cdo-batch/scripts/ready-set.py --orchestration-dir "{orch}" \
-    --env-file {path-to-.env}
-# one linear drain session for the whole list:
+uv run .agents/skills/cdo-batch/scripts/dispatch-order.py --orchestration-dir "{orch}" \
+    --project-root "{project-root}" --instruction "{verbatim operator instruction}" \
+    --keys {explicit CSV}   # or --all-confirmed
+
+# Filtered program selection: use --all-confirmed plus
+#   --filter backlog=ux --filter platform=instagram --filter kind=video-batch
 uv run .agents/skills/cdo-batch/scripts/spawn-dispatch.py --orchestration-dir "{orch}" \
-    --project-root "{project-root}" --keys {dispatch_now CSV}
+    --project-root "{project-root}" --order {created order path}
 ```
 
-1. `ready-set.py` over the whole pool (not just `newly_confirmed` — previously pooled items may have just become unblocked) → `dispatch_now` (one topo-ordered list) + `waiting`.
-2. Spawn ONE drain session for the whole list — a `w-drain-{ts}` worker that runs the keys in order on the single `{ship_target}` (`preview`) lane, then mops up reviews/extracts, then drafts alignment for unaligned items before exiting. Local drains land each story on the local-only `cdo-lane` ref — nothing reaches origin until a Pre-deploy sign-off publishes it (that's the point: pushes batch at sign-off, remote builds stop running per story). `{dispatch_target}` = `cloud` is the exception — a clone's only way home is pushing, so cloud workers still push `HEAD:{ship_target}` per story after pushing the confirmed pool up front (verify before push, no branches to merge). A fresh `g-*.lock` drain marker means a drain is already running — a second spawn must not double it; skip and say so. Missing `devin` binary or a spawn refusal → report as a capability gap, don't fake it.
-3. `waiting` keys stay pooled — report each reason in one line ("13-08 waits on 13-04", "02-02's dep quarantined").
-
-The drain works unattended; this review session continues — move on to the next pending item or hand back. If `cdo-batch` isn't installed, say so — confirmed work that can't dispatch is a gap the Operator should hear.
+The artifact freezes keys at creation time. Confirmations landing later remain pooled and require a new explicit instruction/order. If a fresh `g-*.lock` drain marker means a drain is already running, do not extend it silently; report the pooled keys and await instruction.
 
 ## Report
 
-What was confirmed (and dispatched — with worker session names), what was rejected/quarantined, what was marked for pre-deploy (and pushed — `push-lane.py`'s result: target sha, carried unsigned work, what stayed staged), what's waiting on deps or conflicts and why, what doctrine learned (the entries written), current autonomy streak, and what remains pending.
+What was confirmed and pooled (or explicitly dispatched only when the same Operator instruction authorized it — with worker session names), what was rejected/quarantined, what was marked for pre-deploy (and pushed — `push-lane.py`'s result: target sha, carried unsigned work, what stayed staged), what's waiting on deps or conflicts and why, what doctrine learned (the entries written), current autonomy streak, and what remains pending.

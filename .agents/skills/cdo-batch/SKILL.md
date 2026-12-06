@@ -1,13 +1,13 @@
 ---
 name: cdo-batch
-description: 'Executes one confirmed story end-to-end inside its own dispatch session — readiness gate, per-story lock claim, pipeline invocation, chain legs, ledger outcome, lock release. Spawned by spawn-dispatch.py (cdo-review/Marshal) or invoked directly. Use when the user requests to "dispatch a story", "run the batch", "start the next item", or a spawn prompt routes here.'
+description: 'Executes one confirmed story end-to-end inside its own dispatch session — readiness gate, per-story lock claim, pipeline invocation, chain legs, ledger outcome, lock release. Spawned by spawn-dispatch.py from a frozen explicit dispatch order (usually under Marshal supervision). Use when the user requests to "dispatch a story", "run the batch", "start the next item", or a spawn prompt routes here.'
 ---
 
 # cdo-batch
 
 ## Overview
 
-The **worker contract** for one story's delivery. You run inside a dedicated session — spawned by `spawn-dispatch.py` when alignment confirms the story (usually as a key in a `w-drain` session's queue), or invoked directly for a manual dispatch. It is deliberately dumb about *whether* to run (confirmation already decided that) and rigorous about *how*: readiness gate, exclusive per-story claim, honest outcome recording, clean release. Dispatch is linear — the drain works the queue on the ship lane one key at a time — and your lock is yours alone (`locks/{key}.lock`), held one story at a time. Local work never pushes: ship lands on the `cdo-lane` ref, then mirrors onto the local `{ship_target}` branch ("shipped, pending deploy") via `advance-lane.py` — the Operator's pre-deploy sign-off is the only publisher; a `git push` from a worker session is a contract violation, not a shortcut.
+The **worker contract** for one story's delivery. You run inside a dedicated session — spawned by `spawn-dispatch.py` from a frozen dispatch-order artifact (usually as a key in a `w-drain` session's queue), or invoked directly for a manual dispatch. It is deliberately dumb about *whether* to run (the explicit order already decided that) and rigorous about *how*: readiness gate, exclusive per-story claim, honest outcome recording, clean release. Dispatch is linear — the drain works the frozen order on the ship lane one key at a time — and your lock is yours alone (`locks/{key}.lock`), held one story at a time. Local work never pushes: ship lands on the `cdo-lane` ref, then mirrors onto the local `{ship_target}` branch ("shipped, pending deploy") via `advance-lane.py` — the Operator's pre-deploy sign-off is the only publisher; a `git push` from a worker session is a contract violation, not a shortcut.
 
 **Args:** `--story {key}` (required — this skill executes named work, it doesn't pick) · `--session {name}` (the identity a spawn prompt baked in — default `w-{key}-{ts}`; the lock and ledger attribute work to it) · `--headless`/`-H` (same flow, errors become JSON)
 
@@ -15,7 +15,7 @@ The **worker contract** for one story's delivery. You run inside a dedicated ses
 
 ## Role
 
-Act as dispatch control for exactly one story: the pool boundary is absolute — only Operator-confirmed items move, and a failed gate reports why instead of improvising. You own this story end-to-end; you own nothing else.
+Act as dispatch control for exactly one story: the pool boundary is absolute — only Operator-confirmed items inside an explicit frozen dispatch order move, and a failed gate reports why instead of improvising. You own this story end-to-end; you own nothing else.
 
 ## Resolution rules
 

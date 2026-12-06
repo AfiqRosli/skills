@@ -34,8 +34,8 @@ Video work splits into workspaces vs shipped exports:
 
 ## Tooling
 
-Video work runs `vid-claude-motion-director` — the HyperFrames pipeline
-(scaffold → scenes → render → review), synced via srm from
-`abdullatif06/claude-motion-director`. It is a hard dependency: if the skill
-is not installed, run `srm-sync` first — video work does not hand-roll
-renders.
+Video production runs through `cdo-ux` and its house-owned `motion-director`
+delegate — the HyperFrames pipeline (scaffold → scenes → render → review),
+vendored in `sets/vid/motion-director`. Growth consumes final exports for
+editorial packaging, captions, calendar, and distribution. If production or a
+re-render is needed, route it to `cdo-ux`; Growth does not hand-roll renders.

@@ -190,6 +190,20 @@ class TestResolveItem(unittest.TestCase):
             proc, data = run_resolve(orch, "S10")
             self.assertEqual(data["card"]["mock_status"], "absent")
 
+    def test_nested_foldered_backlog_line_resolves(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = self.make_orch(Path(tmp))
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            (nested / "365-ig-reels.md").write_text(
+                "- [x] UX365-IGR-W01 — week batch | kind: video-batch\n",
+                encoding="utf-8")
+            proc, data = run_resolve(orch, "UX365-IGR-W01")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["backlog"]["file"],
+                             "ux/365-daily-content/365-ig-reels.md")
+            self.assertIn("UX365-IGR-W01", data["backlog"]["line"])
+
 
 if __name__ == "__main__":
     unittest.main()

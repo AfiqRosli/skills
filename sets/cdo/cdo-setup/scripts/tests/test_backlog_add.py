@@ -77,6 +77,43 @@ class TestBacklogAdd(unittest.TestCase):
             self.assertEqual(proc.returncode, 0)
             self.assertTrue((Path(tmp) / "backlogs" / "growth.md").is_file())
 
+    def test_nested_theme_epic_backlog_and_global_uniqueness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = Path(tmp)
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            f = nested / "365-ig-reels.md"
+            f.write_text("# Epic\n\n## Items\n", encoding="utf-8")
+            proc, data = run_add(
+                orch, "--backlog", "ux/365-daily-content/365-ig-reels",
+                "--key", "UX365-IGR-W01", "--title", "week batch")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["backlog"],
+                             "backlogs/ux/365-daily-content/365-ig-reels.md")
+            self.assertIn("- [ ] UX365-IGR-W01 — week batch",
+                          f.read_text(encoding="utf-8"))
+            # The same key in any other backlog file is still a global collision.
+            (orch / "backlogs" / "ux.md").write_text(
+                "- [ ] UX365-IGR-W02 — other\n", encoding="utf-8")
+            proc, data = run_add(
+                orch, "--backlog", "ux/365-daily-content/365-ig-reels",
+                "--key", "UX365-IGR-W02", "--title", "collision")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("backlog tree", data["errors"][0])
+
+    def test_bare_epic_stem_resolves_when_unique(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = Path(tmp)
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            f = nested / "365-ig-reels.md"
+            f.write_text("# Epic\n", encoding="utf-8")
+            proc, data = run_add(
+                orch, "--backlog", "365-ig-reels", "--key", "UX365-IGR-W01",
+                "--title", "week batch")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("UX365-IGR-W01", f.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

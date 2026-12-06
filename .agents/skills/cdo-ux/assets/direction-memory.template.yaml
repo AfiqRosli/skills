@@ -1,0 +1,54 @@
+# Video-direction memory — copy through scripts/direction_memory.py init.
+# One-off project memories live at {orchestration_dir}/direction-memory/{project-slug}.yaml;
+# series memories live under direction-memory/{themes,epics,stories}/{slug}.yaml.
+schema_version: 3
+project:
+  slug: ""
+  title: ""
+  card_key: ""
+  updated: ""
+
+# Links keep the memory small: the cited artifact is the source of truth.
+artifacts:
+  brief: ""
+  look: ""
+  shotlist: ""
+  review_log: ""
+  direction_spec: ""
+  layout_plan: ""
+  exports_index: ""
+
+# Locked choices future runs must follow unless the Operator overrides them.
+locked_direction:
+  look: ""
+  audience_takeaway: ""
+  emotional_arc: []
+  point_of_view: ""
+  visual_references: []
+  banned_looks: []
+  brand_constraints:
+    colors: []
+    fonts: []
+    words_use: []
+    words_avoid: []
+
+# One row per output surface: platform, aspect, duration, hook_frame,
+# safe_zones, captions, cta_timing, sound_off_legibility,
+# composition_recipe, critical_copy_box.
+platform_matrix: []
+
+# One row per meaningful scene: id, purpose, emotional_turn, subject_action,
+# blocking, framing, composition {system, recipe, primary_anchor,
+# secondary_anchor, negative_space}, layout_coordinates [{role, fx, fy}],
+# camera_movement, lighting_intent, continuity_risks.
+scene_directions: []
+
+# One row per delivered export version: key, platform, aspect, duration, path,
+# status, date, notes. The key is the stable version handle for future upserts.
+exports: []
+
+# Append-only project memory. Decision rows carry date, decision, reason, source.
+# Note rows carry date, note, source. Never rewrite history; add a reversal row.
+decisions: []
+open_questions: []
+notes: []

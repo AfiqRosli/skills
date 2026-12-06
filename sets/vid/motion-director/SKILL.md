@@ -1,5 +1,5 @@
 ---
-name: vid-claude-motion-director
+name: motion-director
 description: 'Directs and renders professional motion design videos on HyperFrames. Use when the user says "direct a launch video", "make a product reel", "create a showreel", "produce a motion ad", "make a social video", or "animated explainer", or when a pipeline delegates video production.'
 ---
 

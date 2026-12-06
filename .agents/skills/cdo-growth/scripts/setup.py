@@ -41,9 +41,6 @@ DELEGATES = [
     "wdl-grow-app", "wdl-grow-business", "wdl-grow-website",
     "wdl-predictable-revenue", "wdl-cro-methodology",
     "wdl-scorecard-marketing", "wdl-improve-retention", "wdl-web-typography",
-    # HyperFrames video pipeline — HARD dependency of produced video work;
-    # synced via srm (source: abdullatif06/claude-motion-director)
-    "vid-claude-motion-director",
 ]
 
 

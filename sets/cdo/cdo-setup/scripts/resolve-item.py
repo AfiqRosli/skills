@@ -44,6 +44,7 @@ except ImportError:
     print("error: pyyaml is required (PEP 723 dependency)", file=sys.stderr)
     sys.exit(2)
 
+from backlogindex import iter_backlog_files  # noqa: E402
 from cardlayout import (  # noqa: E402 — vendored card-layout contract
     MOCK_VALUE_RE, RISK_TOKENS, WIREFRAME_VALUE_RE, section)
 
@@ -135,7 +136,7 @@ def _find_item_key_by_story(orch: Path, story_prefix: str):
     if not bd.is_dir():
         return None
     story_re = re.compile(rf"\b{re.escape(story_prefix)}\b")
-    for f in sorted(bd.glob("*.md")):
+    for f in iter_backlog_files(bd):
         for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
             im = BACKLOG_ITEM_RE.match(line.strip())
             if im and story_re.search(line):
@@ -179,10 +180,11 @@ def _resolve(orch: Path, key: str, digest: dict):
     # backlog line — token-boundary key match across all backlogs
     bd = orch / "backlogs"
     if bd.is_dir():
-        for f in sorted(bd.glob("*.md")):
+        for f in iter_backlog_files(bd):
             for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 if keyre.search(line) and line.strip().startswith("- ["):
-                    digest["backlog"] = {"file": f.name, "line": line.strip()}
+                    rel = f.relative_to(bd).as_posix()
+                    digest["backlog"] = {"file": rel, "line": line.strip()}
                     digest["found"] = True
                     break
             if "backlog" in digest:

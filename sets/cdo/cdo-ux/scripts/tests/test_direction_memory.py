@@ -185,6 +185,34 @@ class TestDirectionMemory(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertIn("invalid project slug", data["errors"][0])
 
+    def test_theme_epic_story_layer_paths_and_parent_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cases = [
+                ("theme", "365-daily-content", "themes", []),
+                ("epic", "instagram-reels", "epics",
+                 ["--parent-theme", "365-daily-content"]),
+                ("story", "ux365-igr-w01", "stories",
+                 ["--parent-theme", "365-daily-content",
+                  "--parent-epic", "instagram-reels"]),
+            ]
+            for layer, slug, dirname, extra in cases:
+                proc, data = run_memory(
+                    root, "init", "--project-slug", slug, "--layer", layer,
+                    "--title", slug.replace("-", " ").title(), *extra)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                expected = (root / "docs" / "orchestration" /
+                            "direction-memory" / dirname / f"{slug}.yaml")
+                self.assertTrue(expected.is_file())
+                proc, data = run_memory(root, "validate", "--project-slug", slug,
+                                        "--layer", layer)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+            stored = yaml.safe_load(
+                (root / "docs" / "orchestration" / "direction-memory" /
+                 "stories" / "ux365-igr-w01.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(stored["project"]["parent_theme"], "365-daily-content")
+            self.assertEqual(stored["project"]["parent_epic"], "instagram-reels")
+
 
 if __name__ == "__main__":
     unittest.main()

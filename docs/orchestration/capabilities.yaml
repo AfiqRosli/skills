@@ -54,8 +54,6 @@ departments:
     dept: cdo-growth
     label: Growth & Content Office
     backlog: content
-    requires:
-    - vid-claude-motion-director
     capabilities:
       feed:
         entry: cdo-growth
@@ -81,7 +79,6 @@ departments:
         - wdl-scorecard-marketing
         - wdl-improve-retention
         - wdl-web-typography
-        - vid-claude-motion-director
       calendar:
         entry: cdo-growth
         consumes: content backlog + published state
@@ -106,10 +103,8 @@ departments:
         - wdl-scorecard-marketing
         - wdl-improve-retention
         - wdl-web-typography
-        - vid-claude-motion-director
     delegates_probe:
-      available:
-      - vid-claude-motion-director
+      available: []
       missing:
       - bmad-agent-tech-writer
       - wdl-storybrand-messaging
@@ -142,7 +137,7 @@ departments:
         - emilkowalski-break-ui
         - emilkowalski-review-animations
         - emilkowalski-improve-animations
-        - vid-claude-motion-director
+        - motion-director
         - wondelai-refactoring-ui
         - wondelai-web-typography
         - wondelai-ios-hig-design
@@ -179,9 +174,21 @@ departments:
         produces: video direction spec + direction-memory entry + motion-director
           handoff
         memory: '{orchestration_dir}/direction-memory/{project-slug}.yaml'
-        policy-map: '{project-root}/sets/cdo/cdo-ux/assets/direction-map.yaml'
+        policy-map: '{project-root}/.agents/skills/cdo-ux/assets/direction-map.yaml'
+        composition-profile: assets/composition-profile.yaml
+        editorial-review:
+          owner: cdo-ux
+          second-reviewer: cdo-growth
+          modes:
+          - required
+          - advisory
+          - none
+        memory-hierarchy:
+          themes: '{orchestration_dir}/direction-memory/themes'
+          epics: '{orchestration_dir}/direction-memory/epics'
+          stories: '{orchestration_dir}/direction-memory/stories'
         delegates-when-installed:
-        - vid-claude-motion-director
+        - motion-director
       research:
         entry: cdo-ux
         consumes: confirmed research item or an open question
@@ -257,7 +264,7 @@ departments:
         - emilkowalski-write-swift
         - pbakaus-impeccable
         - leonxlnx-taste-skill
-        - vid-claude-motion-director
+        - motion-director
     delegates_probe:
       available:
       - wondelai-ux-heuristics
@@ -265,7 +272,7 @@ departments:
       - emilkowalski-break-ui
       - emilkowalski-review-animations
       - emilkowalski-improve-animations
-      - vid-claude-motion-director
+      - motion-director
       - wondelai-refactoring-ui
       - wondelai-web-typography
       - wondelai-ios-hig-design

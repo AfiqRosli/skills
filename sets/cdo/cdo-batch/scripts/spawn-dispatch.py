@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
-# dependencies = []
+# dependencies = ["pyyaml>=6.0"]
 # ///
 """spawn-dispatch.py — launch a dispatch as its own Devin session.
 
-Confirmed alignment IS the dispatch order: nobody asks before spawning.
-Dispatch is LINEAR — one worker session (`w-drain-{ts}`) drains the pool,
-key by key, on a single branch (the ship lane, `preview` by default). The
-session keeps working while the org has work: the confirmed queue, then
-review mop-ups, then a clean exit — alignment drafting is
-explicit-command only and knowledge extraction is manual-only, never
-drain work.
+Dispatch requires an explicit frozen dispatch-order artifact created by
+`dispatch-order.py`; confirmed alignment is only pool eligibility and never
+authorizes execution. Dispatch is LINEAR — one worker session (`w-drain-{ts}`)
+runs the order's frozen keys, key by key, on a single branch (the ship lane,
+`preview` by default). The session does not absorb later confirmations;
+after the frozen queue it performs owed review mop-ups, then exits clean —
+alignment drafting is explicit-command only and knowledge extraction is
+manual-only, never drain work.
 
   local (default):  detached acp-worker supervisor → `devin acp` ACP
                     session — visible + resumable in the IDE's session list
@@ -51,7 +52,7 @@ recovery marks the story orphaned. Spawn itself never supervises.
 
 Usage:
   uv run spawn-dispatch.py --orchestration-dir /path/docs/orchestration
-      --project-root /path/project [--key 13-08-… | --keys k1,k2]
+      --project-root /path/project --order dispatch-orders/YYYY-MM-DD-NNN.yaml
       [--kind dispatch|review|wave|academy] [--cloud|--local]
       [--session-name w-drain-...] [--base-ref origin/preview] [--no-push]
       [--permission-mode bypass] [--prompt "..."] [--devin-bin devin]
@@ -69,6 +70,8 @@ import subprocess
 import sys
 import shutil
 from datetime import datetime, timezone
+
+import yaml
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).parent.parent / "references" / "prompts"
@@ -147,9 +150,12 @@ def parse_args():
     p.add_argument("--key", default="",
                    help="single story key (or batch id for --kind wave)")
     p.add_argument("--keys", default="",
-                   help="comma list — the drain queue: one linear session "
-                        "runs the keys in emitted order (ready-set.py's "
-                        "dispatch_now)")
+                   help="comma list — compatibility/check value; the frozen "
+                        "order remains authoritative")
+    p.add_argument("--order", default="",
+                   help="dispatch-orders YAML created by dispatch-order.py — "
+                        "REQUIRED for --kind dispatch; confirmation alone "
+                        "never authorizes execution")
     p.add_argument("--project-root", required=True)
     p.add_argument("--kind", choices=["dispatch", "review", "wave", "academy"],
                    default="dispatch",
@@ -411,6 +417,48 @@ def push_state(root: Path, orch: Path, lane: str, message: str):
                                             "push-state produced no output"]}
 
 
+def resolve_order_path(orch: Path, value: str) -> Path:
+    p = Path(value)
+    if p.is_absolute() and p.is_file():
+        return p
+    candidates = [orch / "dispatch-orders" / value, orch / value, p]
+    for c in candidates:
+        if c.is_file():
+            return c.resolve()
+    return (orch / "dispatch-orders" / value).resolve()
+
+
+def load_dispatch_order(orch: Path, value: str):
+    """Read and validate the explicit frozen authorization artifact."""
+    path = resolve_order_path(orch, value)
+    if not path.is_file():
+        return None, path, f"dispatch order not found: {path}"
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        return None, path, f"dispatch order unparseable: {e}"
+    if doc.get("schema_version") != 1:
+        return None, path, "dispatch order schema_version must be 1"
+    if not doc.get("fixed"):
+        return None, path, "dispatch order is not fixed — refusing mutable authorization"
+    keys = doc.get("keys") or []
+    if not isinstance(keys, list) or not all(isinstance(k, str) and k for k in keys):
+        return None, path, "dispatch order keys must be a non-empty string list"
+    if not keys:
+        return None, path, "dispatch order carries no keys"
+    return doc, path, None
+
+
+def update_order(path: Path, doc: dict, **fields):
+    """Persist lifecycle fields on the order artifact (best effort)."""
+    try:
+        doc.update(fields)
+        path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True),
+                        encoding="utf-8")
+    except OSError:
+        pass
+
+
 def main():
     args = parse_args()
     orch = Path(args.orchestration_dir).resolve()
@@ -421,9 +469,43 @@ def main():
         emit({"errors": [f"project root not found: {root}"]}, 2, args.output)
 
     kind = args.kind
-    keys = [k.strip() for k in (args.keys or args.key).split(",") if k.strip()]
+    passed_keys = [k.strip() for k in (args.keys or args.key).split(",") if k.strip()]
+    order_doc, order_path = None, None
+    if kind == "dispatch":
+        if not args.order:
+            emit({"errors": ["--kind dispatch requires --order — create a frozen "
+                             "authorization with dispatch-order.py after an explicit "
+                             "Operator dispatch instruction; confirmation alone only "
+                             "pools work"]}, 1, args.output)
+        order_doc, order_path, order_err = load_dispatch_order(orch, args.order)
+        if order_err:
+            emit({"errors": [order_err]}, 1, args.output)
+        order_keys = list(order_doc.get("keys") or [])
+        order_status = str(order_doc.get("status") or "pending")
+        if order_status not in ("pending", "active") and not args.dry_run:
+            emit({"errors": [f"dispatch order {order_doc.get('id')} is {order_status} — "
+                             "create a new order rather than mutating history"]},
+                 1, args.output)
+        if order_status == "active" and not args.continuation:
+            emit({"errors": [f"dispatch order {order_doc.get('id')} is already active; "
+                             "reuse is allowed only for the drain continuation path"]},
+                 1, args.output)
+        if passed_keys:
+            if args.continuation and set(passed_keys).issubset(set(order_keys)):
+                keys = passed_keys
+            elif passed_keys == order_keys:
+                keys = order_keys
+            else:
+                emit({"errors": ["passed keys do not match the frozen dispatch order",
+                                 f"order keys: {', '.join(order_keys)}",
+                                 f"passed keys: {', '.join(passed_keys)}"]},
+                     1, args.output)
+        else:
+            keys = order_keys
+    else:
+        keys = passed_keys
     if not keys:
-        emit({"errors": ["no key(s) — pass --key or --keys"]}, 1, args.output)
+        emit({"errors": ["no key(s) — pass --key/--keys, or --order for dispatch"]}, 1, args.output)
     if kind != "dispatch" and len(keys) > 1:
         emit({"errors": [f"--kind {kind} takes a single --key"]}, 1, args.output)
     key = keys[0]
@@ -590,6 +672,8 @@ def main():
                 keys_csv=", ".join(keys), session=session_name,
                 drain_id=drain_id, orch=orch, lane=lane, operator=operator,
                 project_root=root, story_budget=story_budget,
+                order_id=(order_doc or {}).get("id", ""),
+                order_path=str(order_path or ""),
                 work_dir=work_dir or "")
         else:
             prompt_text = args.prompt or TEMPLATES[kind].format(
@@ -658,6 +742,8 @@ def main():
         "key": key,
         "keys": keys,
         "kind": kind,
+        "dispatch_order": str(order_path) if order_path else None,
+        "dispatch_order_id": (order_doc or {}).get("id") if order_doc else None,
         "target": target,
         "drain_id": drain_id if kind == "dispatch" else None,
         "session_name": session_name,
@@ -774,6 +860,10 @@ def main():
 
     record["pid"] = proc.pid
     record_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    if order_doc and order_path:
+        update_order(order_path, order_doc, status="active",
+                     activated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     spawn_record=str(record_path), session_name=session_name)
     emit({"status": "spawned", "keys": keys, "pid": proc.pid,
           "session_name": session_name, "target": target,
           "model": model, "model_source": model_source,

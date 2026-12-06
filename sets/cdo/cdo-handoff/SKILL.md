@@ -30,7 +30,7 @@ uv run scripts/handover.py --orchestration-dir "{orch}" write \
     --summary "{one-line session narrative}" --next-action "{the next right move}"
 ```
 
-The script rebuilds `handover.md` from live state — batch snapshot, pool counts, quarantined + open signals under Open Escalations, unchecked checklist items under Pending Operator Items. `--next-action` is optional; omitting it infers from state (in-flight → monitor, confirmed pending → dispatch, empty pool → align).
+The script rebuilds `handover.md` from live state — batch snapshot, pool counts, quarantined + open signals under Open Escalations, unchecked checklist items under Pending Operator Items. `--next-action` is optional; omitting it infers from state (in-flight → monitor, confirmed pending → await explicit dispatch instruction, empty pool → align).
 
 **Write it when state changes materially:** dispatch claimed, story outcome recorded, escalation raised, batch ended, session closing. A stale handover is worse than none — it actively misinforms the next shift.
 

@@ -87,6 +87,7 @@ except ImportError:
     print("error: pyyaml is required (PEP 723 dependency)", file=sys.stderr)
     sys.exit(2)
 
+from backlogindex import iter_backlog_files, resolve_backlog_file  # noqa: E402
 from cardlayout import (  # noqa: E402 — vendored card-layout contract
     CHECKBOX_KEY_RE, CONF_RE, card_backlog, card_title, confirmed_card,
     grounded_commit, grounding_stale, head_sha, retarget_mock)
@@ -277,7 +278,7 @@ def flip_status_in_yaml(yml: Path, text: str, key: str,
 
 def flip_backlog(backlog_dir: Path, backlog: str, key: str, new_mark: str, note: str) -> bool:
     """Flip the marker only — the rest of the line carries title/size/deps."""
-    f = backlog_dir / f"{backlog}.md"
+    f = resolve_backlog_file(backlog_dir, backlog) or backlog_dir / f"{Path(str(backlog)).name}.md"
     if not f.is_file():
         return False
     text = f.read_text(encoding="utf-8")
@@ -300,7 +301,7 @@ def flip_backlog_marker(backlog_dir: Path, key: str, new_mark: str,
     because org scripts never invoke across skill boundaries; edit one,
     check the other. Distinct from flip_backlog above, which is the
     alignment-time `[A]`-scoped flip."""
-    for bf in backlog_dir.glob("*.md"):
+    for bf in iter_backlog_files(backlog_dir):
         text = bf.read_text(encoding="utf-8")
         pat = re.compile(rf"^(- )\[([xA\- ])\]( {re.escape(key)}\b)(.*)$", re.M)
         m = pat.search(text)
@@ -1046,7 +1047,7 @@ def main():
         "warnings": [a.get("warning") for a in applied if a.get("warning")]
                     + notices,
         "confirmed_pool": ledger["pool"]["confirmed"],
-        # keys this pass just confirmed — the auto-dispatch pass in cdo-review
+        # keys this pass just confirmed — pool-eligible only; dispatch needs an explicit order
         # runs ready-set.py over these (plus anything already pooled)
         "newly_confirmed": newly_confirmed,
         # keys whose ## Pre-deploy Sign-offs items were just signed — the

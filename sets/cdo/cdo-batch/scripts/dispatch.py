@@ -59,6 +59,8 @@ except ImportError:
     sys.exit(2)
 
 from cardlayout import confirmed_card as _confirmed_card  # noqa: E402
+from backlogindex import (  # noqa: E402
+    backlog_id, declared_matches_entry, entries_by_key, iter_backlog_files)
 
 TS_RE = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})")
 ENV_IN_CARD_RE = re.compile(r"^- `?([A-Z][A-Z0-9_]+)`?\b", re.M)
@@ -277,21 +279,20 @@ def dept_produce_entry(orch: Path, key: str):
         caps = yaml.safe_load(caps_path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError:
         return None, None
-    # which backlog file holds this key?
+    # which backlog file holds this key? Recursive: foldered theme/epic
+    # backlogs are first-class; the flat pool still uses the same key.
     owner_file = None
     bd = orch / "backlogs"
     if bd.is_dir():
-        pat = re.compile(rf"^- \[[xA\- ]\] {re.escape(key)}\b", re.M)
-        for bf in bd.glob("*.md"):
-            if pat.search(bf.read_text(encoding="utf-8", errors="replace")):
-                owner_file = f"backlogs/{bf.name}"
-                break
+        entry = entries_by_key(bd).get(key)
+        if entry:
+            owner_file = entry["backlog"]
     if not owner_file:
         return None, None
     for dept, info in (caps.get("departments") or {}).items():
         if not isinstance(info, dict):
             continue
-        if f"backlogs/{info.get('backlog')}.md" != owner_file:
+        if not declared_matches_entry(str(info.get("backlog", "")), owner_file):
             continue
         produce = (info.get("capabilities") or {}).get("produce")
         if produce and produce.get("entry"):
@@ -308,7 +309,7 @@ def flip_backlog(orch: Path, key: str, new_mark: str, note: str = "") -> bool:
     mirrors this implementation for its redispatch-quarantine write. The
     two are twinned because org scripts never invoke across skill
     boundaries; edit one, check the other."""
-    for bf in (orch / "backlogs").glob("*.md"):
+    for bf in iter_backlog_files(orch / "backlogs"):
         text = bf.read_text(encoding="utf-8")
         pat = re.compile(rf"^(- )\[([xA\- ])\]( {re.escape(key)}\b)(.*)$", re.M)
         m = pat.search(text)

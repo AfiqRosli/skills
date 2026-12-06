@@ -16,11 +16,11 @@ When `bmad-agent-tech-writer` is installed, delegate drafting to it — owner sk
 Where produced material lands:
 
 - Flat marketing docs (scripts, posts, copy) stay in `marketing/` under the output folder.
-- **Produced video → `{output_folder}/video/`** — one HyperFrames workspace per video at `video/projects/{slug}/` (self-contained, re-rendered in place, never date-nested); scheduler-ready cuts at `video/exports/{platform}/{format}/{YYYY}/{MM}/{slug}/` (`{slug}.mp4` + `poster.png` + `first.png`); every export copy registered in `video/INDEX.md` (slug · channel · date · version · path). The copy + register step is a script: `uv run scripts/video-export.py --video-dir "{output_folder}/video" --project {slug} --platform {platform} --format {format} --version {v}` — scaffolds the slot, copies the artifacts, upserts the INDEX row. Convention doc: `{output_folder}/video/README.md`.
+- **Video packaging/exports → `{output_folder}/video/`** — one HyperFrames workspace per video at `video/projects/{slug}/` (self-contained, re-rendered in place, never date-nested); scheduler-ready cuts at `video/exports/{platform}/{format}/{YYYY}/{MM}/{slug}/` (`{slug}.mp4` + `poster.png` + `first.png`); every export copy registered in `video/INDEX.md` (slug · channel · date · version · path). The copy + register step is a script: `uv run scripts/video-export.py --video-dir "{output_folder}/video" --project {slug} --platform {platform} --format {format} --version {v}` — scaffolds the slot, copies the artifacts, upserts the INDEX row. Convention doc: `{output_folder}/video/README.md`.
 - Never `marketing/`, never a `{slug}-{YYYY-MM-DD}/` dated bundle — dated bundles stay for one-shot captures/kits; video projects are long-lived workspaces.
 - MP4s are regenerable — `_bmad-output/**/*.mp4` stays gitignored; only text (README, INDEX, project sources) is tracked.
 
-Video produce requires `vid-claude-motion-director` (the HyperFrames pipeline — srm source `abdullatif06/claude-motion-director`). If it's not installed, stop and run `srm-sync` first — do not hand-roll renders.
+For cdo-ux video-program work, `cdo-ux` owns the video artifact and `motion-director` production delegate. Growth's role is editorial second review/support plus captions, calendar, publishing copy, and export packaging after the artifact exists. If a content item requires video production or re-rendering rather than packaging already-final exports, route it back to `cdo-ux` — never hand-roll renders here.
 
 ## Standards
 

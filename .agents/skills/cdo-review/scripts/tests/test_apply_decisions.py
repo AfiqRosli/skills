@@ -146,7 +146,7 @@ class TestApplyDecisions(unittest.TestCase):
     def test_reject_unpools_already_confirmed_key(self):
         """A key confirmed earlier sits in pool.confirmed; if its re-drafted
         card is then rejected, the reject must strip the pool entry — with
-        auto-dispatch, a pooled reject would fire rejected work."""
+        the dispatch pool, a pooled reject would expose rejected work to a later explicit dispatch."""
         with tempfile.TemporaryDirectory() as tmp:
             orch = make_orch(Path(tmp))
             ledger = yaml.safe_load((orch / "flow-ledger.yaml").read_text())

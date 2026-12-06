@@ -40,6 +40,8 @@ import yaml
 
 from cardlayout import (  # noqa: E402 — vendored card-layout contract
     card_frontmatter, grounding_stale, head_sha)
+from backlogindex import (  # noqa: E402
+    iter_backlog_files, normalize_declared_backlog, scan_file)
 
 ENTRY_RE = re.compile(r"^- \[(?P<mark>[ A?])\] (?P<key>\S+?) — (?P<title>.*)$")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -71,7 +73,18 @@ def _backlog_files(raw: str, orch: Path):
     files = {}
     for stem, rel in data.items():
         p = Path(str(rel))
-        files[Path(str(stem)).stem] = p if p.is_absolute() else orch / p
+        p = p if p.is_absolute() else orch / p
+        if p.is_dir():
+            # A directory mapping is a live recursive backlog root: new
+            # theme/epic files become visible without editing config.
+            for child in iter_backlog_files(p):
+                bid = normalize_declared_backlog(str(child))
+                if "backlogs" in child.parts:
+                    bid = "/".join(child.parts[child.parts.index("backlogs") + 1:])[:-3]
+                files[bid] = child
+                files.setdefault(child.stem, child)
+        else:
+            files[normalize_declared_backlog(str(stem))] = p
     return files, None
 
 
@@ -81,26 +94,47 @@ def scan_backlogs(backlog_src, backlog_filter, story_key, limit, warnings):
     under orch. `- [ ]` selects; `[A]`/`[?]` skip unless --story targets
     the key (the re-draft / corrected-back path)."""
     worklist, skipped = [], []
+    root_hint = backlog_src if isinstance(backlog_src, Path) else None
     if isinstance(backlog_src, dict):
-        files = [p for _, p in sorted(backlog_src.items()) if p.is_file()]
+        files, seen = [], set()
+        for _, p in sorted(backlog_src.items()):
+            if p.is_file() and p not in seen:
+                seen.add(p)
+                files.append(p)
         if not files:
             warnings.append("no --backlog-map entries resolve to files")
             return worklist, skipped
+        # Mapped files may live outside the standard root; use the standard
+        # root only for hierarchy inference when the file sits under it.
+        root_hint = Path(str(backlog_src.get("__root__", ""))) if "__root__" in backlog_src else None
     else:
         if not backlog_src.is_dir():
             warnings.append(f"backlog dir missing: {backlog_src}")
             return worklist, skipped
-        files = sorted(backlog_src.glob("*.md"))
+        files = iter_backlog_files(backlog_src)
+    if root_hint is None:
+        # Normal install layout: entries are under {orch}/backlogs. Infer
+        # that root from the first file when possible; foldered files still
+        # scan correctly even when this fallback collapses to their parent.
+        root_hint = files[0].parent if files else Path(".")
+        for f in files:
+            if "backlogs" in f.parts:
+                root_hint = Path(*f.parts[:f.parts.index("backlogs") + 1])
+                break
     for f in files:
-        if backlog_filter and f.stem != backlog_filter:
+        entries = scan_file(f, root_hint)
+        if backlog_filter and f.stem != backlog_filter and not any(e["backlog"] == backlog_filter for e in entries):
             continue
-        for line in f.read_text(encoding="utf-8").splitlines():
-            m = ENTRY_RE.match(line)
-            if not m:
-                continue
-            key, mark = m.group("key"), m.group("mark")
-            entry = {"key": key, "title": m.group("title").strip(),
-                     "backlog": f.stem, "marker": mark}
+        for item in entries:
+            key, mark = item["key"], item["marker"]
+            entry = {"key": key, "title": item["title"],
+                     "backlog": item["backlog_stem"],
+                     "backlog_id": item["backlog"],
+                     "theme": item.get("theme"), "epic": item.get("epic"),
+                     "platform": item.get("platform"),
+                     "format": item.get("format"),
+                     "kind": item.get("kind"),
+                     "marker": mark}
             if story_key:
                 if key != story_key:
                     continue

@@ -339,6 +339,19 @@ class TestDispatch(unittest.TestCase):
             self.assertEqual(l["stories"]["S1"]["status"], "shipped")
             self.assertEqual(l["cost"]["burned"], 2.5)
 
+    def test_outcome_flips_foldered_backlog_marker(self):
+        """Theme/epic nested backlog files are writable by the same flat key."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp), confirmed=["UX365-IGR-W01"])
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            f = nested / "365-ig-reels.md"
+            f.write_text("- [x] UX365-IGR-W01 — week 1 batch\n", encoding="utf-8")
+            proc, data = run_dispatch(
+                orch, "quarantine", "UX365-IGR-W01", "--reason", "blocked")
+            self.assertEqual(proc.returncode, 0, data)
+            self.assertIn("- [-] UX365-IGR-W01", f.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

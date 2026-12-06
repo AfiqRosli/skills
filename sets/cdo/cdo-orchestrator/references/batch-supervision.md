@@ -1,6 +1,6 @@
 # Capability: Batch Supervision
 
-The batch is a state machine, and **dispatch is linear**: ONE drain worker session works the confirmed queue key by key on the ship lane (`preview`), and keeps going while the org has work — mop-ups, then a clean exit (alignment drafting is explicit-command, never drain work). Your job is spawning the drain when it's warranted and watching the floor, not running pipelines inline.
+The batch is a state machine, and **dispatch is linear and explicitly authorized**: ONE drain worker session works a frozen dispatch order key by key on the ship lane (`preview`), performs mop-ups owed by that order, then exits (alignment drafting is explicit-command, never drain work). Confirmation only pools work. Your job is freezing execution when the Operator directly instructs dispatch and watching the floor, not running pipelines inline.
 
 ## Inputs
 
@@ -18,20 +18,26 @@ Locks are per story: `locks/{key}.lock`, written only by a worker's `dispatch.py
 
 Pick the next action(s):
 
-- **Dispatch the ready set — one drain, one branch** — confirmed pool non-empty → run `ready-set.py` (deps satisfied + not in-flight + no fresh lock + produce resolvable + externals present). It emits `dispatch_now`: one topo-ordered list — spawn ONE session for the whole queue:
+- **Freeze explicit dispatch — one drain per authorized key-set** — when the Operator directly instructs dispatch, first run `ready-set.py` for visibility, then freeze the instruction into an auditable order and spawn from that artifact:
 
   ```bash
-  uv run .agents/skills/cdo-batch/scripts/ready-set.py --orchestration-dir "{orch}" \
-      --env-file {path-to-.env}
-  uv run .agents/skills/cdo-batch/scripts/spawn-dispatch.py --orchestration-dir "{orch}" \
-      --project-root "{project-root}" --keys {dispatch_now CSV}
-  ```
+uv run .agents/skills/cdo-batch/scripts/ready-set.py --orchestration-dir "{orch}" \
+    --env-file {path-to-.env}
+uv run .agents/skills/cdo-batch/scripts/dispatch-order.py --orchestration-dir "{orch}" \
+    --project-root "{project-root}" --instruction "{verbatim operator instruction}" \
+    --keys {explicit CSV}   # or --all-confirmed
 
-  Dispatch is **linear**: a single `w-drain-{ts}` session runs the keys in emitted order on the single working lane (`{ship_target}`, `preview` by default), recomputing `ready-set` between stories so newly-freed or newly-confirmed work joins its own drain. There are no `cdo/*` branches and nothing to merge — code lands on the lane post-verify, per story. Local landing means the `cdo-lane` ref, not origin: the push is a separate Operator-signed leg, so `shipped` ≠ "on the remote" — check `pushed` for that. `touches:` stays on the line as blast-radius context for reviewers; it no longer gates (sequential execution can't conflict with itself).
+# Filtered program selection: use --all-confirmed plus
+#   --filter backlog=ux --filter platform=instagram --filter kind=video-batch
+uv run .agents/skills/cdo-batch/scripts/spawn-dispatch.py --orchestration-dir "{orch}" \
+    --project-root "{project-root}" --order {created order path}
+```
 
-  With `{dispatch_target}` = `local` the spawn is a detached `acp-worker.py` supervisor driving a `devin acp` session on this machine — it lands in the shared `sessions.db` with `hidden=0`, so the worker is **visible and resumable in the IDE's session list**; auth is `DEVIN_API_KEY` from the environment or `{project-root}/.env` (`authenticate` per session — `devin auth login` is NOT required). Space grouping is IDE-owned state (`windsurfSpace.resourceToSpace`): `--tab-id` tags sessions with a space id/title but sessions can't self-join while the IDE runs — `join-space.py` batch-assigns spawned sessions to a space when the IDE is closed/restarting. Locks, ledger, `sessions/drain.{log,acp.json,json}` (log = session/update stream, acp.json = session_id + stop_reason + usage) are the liveness story. Sub-sessions (`r-{key}` review) spawn the same way from inside the worker — nested detached supervisors, auditors not builders, so the drain doesn't wait on them. `a-{key}` academy sessions spawn ONLY on Marshal's deliberate `--kind academy` call — extraction is a manual leg, never auto-dispatched on ship. A `g-*.lock` drain marker holds the queue's keys until the worker exits and removes it. Local drains are **pre-deploy gated**: each story's ship lands on the local-only `cdo-lane` ref (worktrees base on it — dependents still see unpushed dep work) and no worker ever pushes; the Operator's `## Pre-deploy Sign-offs` is the only path to origin (`cdo-platform push` / `push-lane.py`) — every push is a remote build, so pushes batch at sign-off. With `{dispatch_target}` = `cloud` the spawn pushes the confirmed pool to `origin/{ship_target}` first, then opens a **Devin Cloud** session (`devin --cloud -p`) on a fresh clone checked out on `{ship_target}`; the worker commits per story and pushes `HEAD:{ship_target}` home — verify BEFORE push is the contract, a refused push rebases and retries (cloud is the exception to the gate: a clone's only way home is pushing). `waiting` entries carry precise reasons and re-enter the next pass when their blocker clears. If `cdo-batch`/`spawn-dispatch.py` isn't installed or `devin` isn't on PATH, dispatch is a capability gap — say so, don't improvise the pipeline.
+  Dispatch is **linear**: a single `w-drain-{ts}` session runs the frozen keys in order on the single working lane (`{ship_target}`, `preview` by default). The drain does not recompute `ready-set` to absorb newly-confirmed work; later confirmations stay pooled until a separate explicit instruction creates a separate order. There are no `cdo/*` branches and nothing to merge — code lands on the lane post-verify, per story. Local landing means the `cdo-lane` ref, not origin: the push is a separate Operator-signed leg, so `shipped` ≠ "on the remote" — check `pushed` for that. `touches:` stays on the line as blast-radius context for reviewers; it no longer gates (sequential execution can't conflict with itself).
 
-  The drain's tail order is fixed: **queue → mop-ups → exit.** While the queue has keys the worker builds; empty queue triggers `delivery-note.py pending` spawns (detached r- auditors — the fresh-eyes review stays a separate session by design, the worker never grades its own homework). `pending-extract` is read-only to the drain — unextracted keys are reported as extraction debt in `sessions/drain.md`, never auto-spawned (extraction is manual: `cdo-academy extract` or a deliberate `--kind academy` spawn). Still empty means the drain reports unaligned backlog items as alignment debt in `sessions/drain.md` and exits — it never drafts cards.
+  With `{dispatch_target}` = `local` the spawn is a detached `acp-worker.py` supervisor driving a `devin acp` session on this machine — visible and resumable in the IDE's session list; auth is `DEVIN_API_KEY` from the environment or `{project-root}/.env`. Locks, ledger, and `sessions/drain.{log,acp.json,json}` are the liveness story. Sub-sessions (`r-{key}` review) spawn the same way from inside the worker as part of that story's authorized post-outcome chain. `a-{key}` academy sessions spawn ONLY on Marshal's deliberate `--kind academy` call — extraction is a manual leg. A `g-*.lock` drain marker holds the frozen queue's keys until the worker exits and removes it. Local drains are **pre-deploy gated**: no worker ever pushes; the Operator's `## Pre-deploy Sign-offs` is the only path to origin. With `{dispatch_target}` = `cloud` the spawn pushes the frozen order's state to `origin/{ship_target}` first, then opens a Devin Cloud session; cloud workers push `HEAD:{ship_target}` per story after verification because a clone's only way home is pushing. `waiting` entries carry precise reasons and remain pooled. If `cdo-batch`/the dispatch scripts are missing or `devin` isn't on PATH, dispatch is a capability gap — say so, don't improvise the pipeline.
+
+  The drain's tail order is fixed: **frozen queue → mop-ups → exit.** While the queue has keys the worker builds; empty queue triggers `delivery-note.py pending` spawns for reviews owed by shipped work. `pending-extract` is read-only to the drain — unextracted keys are reported as extraction debt in `sessions/drain.md`, never auto-spawned. Still empty means the drain reports unaligned backlog items as alignment debt and exits — it never drafts cards and never picks up late confirmations.
 - **Feed the pipeline** — confirmed pool below `{alignment_buffer_min}` → **report it, don't draft.** Name the unaligned candidates and their backlogs in the brief; alignment drafts happen only on explicit command (`cdo-align` invoked by the Operator or a FRAGO). An empty pool is a finding to surface, not a queue to fill — never let "the pool is starving" become silent authorship of cards nobody asked for.
 - **Quarantine/hold** — blocked items stay quarantined with reasons; dependent stories behind them hold automatically in `waiting`. Continuing the batch around a quarantine is your call — judgment, informed by `block_reason`.
 - **Delivered work reviews itself fresh-eyed** — a `shipped` story's worker triggers `delivery-note.py spawn-review {key}` as its last act: a separate session (`r-{key}`) audits the evidence (card promised / findings claimed / `sessions/{key}.md` / real diff) and files its own verdict onto `## Delivered`. Near-real-time, no Operator wait. `delivery-note.py pending` is the mop-up: shipped-but-unbriefed with no live review record → `spawn-review` it yourself; a dead reviewer's record goes stale and re-admits. The worker's self-report never reaches the Operator unfiltered — either an `r-*` session's read or yours gets filed.
@@ -51,7 +57,7 @@ A worker session owns its story end-to-end — produce → `verify` (cdo-quality
 | `blocked`/`killed`/`deferred` | duty-officer triage → `cdo-eng repair` → `dispatch.py reconfirm` → re-enters the pool |
 | `quarantined` | `forensic {key}` for post-mortems when worth the lesson | cdo-continuity |
 
-When a worker's outcome lands, the next ready-set pass may free dependents — recompute after any story reaches a terminal state.
+When a worker's outcome lands, the next ready-set pass may free dependents — report readiness, but never treat it as authorization; dependents inside the same frozen order run because they were explicitly authorized, anything newly confirmed waits for a new order.
 
 ## Outputs
 

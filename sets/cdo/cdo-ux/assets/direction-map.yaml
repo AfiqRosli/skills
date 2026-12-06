@@ -14,30 +14,33 @@ policy:
     - continuity
     - platform_version
   memory_root: "{orchestration_dir}/direction-memory"
-  memory_file: "{orchestration_dir}/direction-memory/{project-slug}.yaml"
+  memory_file: "{orchestration_dir}/direction-memory/{project-slug}.yaml"  # legacy project/one-off path
+  theme_memory_file: "{orchestration_dir}/direction-memory/themes/{theme}.yaml"
+  epic_memory_file: "{orchestration_dir}/direction-memory/epics/{epic}.yaml"
+  story_memory_file: "{orchestration_dir}/direction-memory/stories/{story}.yaml"
   composition_profile: assets/composition-profile.yaml
-  owner_delegate: vid-claude-motion-director
+  owner_delegate: motion-director
 
 routes:
   launch_video:
     match: [launch film, launch video, product film]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [brief, look, shotlist, review_log, final_exports]
   product_reel:
     match: [product reel, showreel, demo reel]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [brief, look, shotlist, review_log, final_exports]
   motion_ad:
     match: [motion ad, video ad, ad creative]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [brief, look, shotlist, platform_matrix, review_log, final_exports]
   social_video:
     match: [social video, short-form video, reels, shorts, tiktok]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [brief, look, shotlist, platform_matrix, review_log, vertical_export]
   animated_explainer:
     match: [animated explainer, explainer video]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [brief, look, shotlist, review_log, final_exports]
   interface_motion:
     match: [interaction animation, ui motion, gesture, microinteraction]
@@ -45,7 +48,7 @@ routes:
     artifacts: [motion_spec]
   video_audit:
     match: [audit video, review film, critique video]
-    delegate: vid-claude-motion-director
+    delegate: motion-director
     artifacts: [findings, review_log]
 
 # Memory schema authority is assets/direction-memory.template.yaml; do not duplicate it here.

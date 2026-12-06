@@ -110,6 +110,8 @@ from cardlayout import (  # noqa: E402 — vendored card-layout contract
     head_sha, retarget_mock, superseded_assets)
 from cardlayout import section as _section  # noqa: E402
 from cardlayout import set_mock_line as _set_mock_line  # noqa: E402
+from backlogindex import (  # noqa: E402
+    iter_backlog_files, normalize_declared_backlog, resolve_backlog_file)
 
 ENTRY_RE = re.compile(r"^- \[ \] (?P<key>\S+?) — ")
 FM_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
@@ -509,7 +511,8 @@ def normalize_backlog(value: str, orch: Path) -> str:
     """Cards may carry 'code', 'backlogs/code.md', or a dept name ('cdo-growth') —
     normalize to the backlog file stem. Dept names resolve via capabilities.yaml
     `departments.{dept}.backlog` (cdo-growth → content), not string surgery."""
-    v = Path(str(value)).stem
+    raw = str(value)
+    v = Path(raw).stem if raw.startswith("cdo-") else normalize_declared_backlog(raw)
     if not v.startswith("cdo-"):
         return v
     caps = orch / "capabilities.yaml"
@@ -520,7 +523,7 @@ def normalize_backlog(value: str, orch: Path) -> str:
                 .get("departments") or {}
             back = (depts.get(v) or {}).get("backlog")
             if back:
-                return Path(str(back)).stem
+                return normalize_declared_backlog(str(back))
         except (yaml.YAMLError, ImportError):
             pass
     # fallback: strip cdo- (covers cdo-{x}→backlogs/{x}.md convention)
@@ -543,14 +546,31 @@ def _backlog_files(raw: str, orch: Path):
     files = {}
     for stem, rel in data.items():
         p = Path(str(rel))
-        files[Path(str(stem)).stem] = p if p.is_absolute() else orch / p
+        p = p if p.is_absolute() else orch / p
+        if p.is_dir():
+            # A directory mapping is a live recursive backlog root: new
+            # theme/epic files become visible without editing config.
+            for child in iter_backlog_files(p):
+                bid = normalize_declared_backlog(str(child))
+                if "backlogs" in child.parts:
+                    bid = "/".join(child.parts[child.parts.index("backlogs") + 1:])[:-3]
+                files[bid] = child
+                files.setdefault(child.stem, child)
+        else:
+            files[normalize_declared_backlog(str(stem))] = p
     return files, None
 
 
 def _backlog_file(backlog_dir: Path, files: dict, backlog_name: str) -> Path:
-    """Mapped file for the stem wins; unmapped stems fall back to the dir."""
-    return (files or {}).get(backlog_name) \
-        or backlog_dir / f"{backlog_name}.md"
+    """Mapped file wins. Without a map, exact flat/nested paths win, then a
+    unique foldered epic stem resolves recursively; ambiguity refuses to guess."""
+    mapped = (files or {}).get(backlog_name)
+    if mapped:
+        return mapped
+    direct = backlog_dir / f"{backlog_name}.md"
+    if direct.is_file() or "/" in str(backlog_name):
+        return direct
+    return resolve_backlog_file(backlog_dir, backlog_name) or direct
 
 
 def flip_backlog_marker(backlog_dir: Path, backlog_name: str, key: str,

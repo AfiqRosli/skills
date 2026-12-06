@@ -63,7 +63,7 @@ ship_target:
   default: "preview"
 
 dispatch_mode:
-  prompt: "Auto-dispatch stories the moment Operator alignment confirms them? (auto = confirmation IS the dispatch order, workers spawn as separate devin sessions; manual = pool waits for explicit dispatch)"
+  prompt: "May post-outcome review/wave satellite sessions auto-spawn after authorized work? (Story production ALWAYS requires an explicit frozen dispatch order regardless of this setting; manual = review/wave work waits for inline/manual handling)"
   default: "auto"
 
 dispatch_target:

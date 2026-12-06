@@ -19,6 +19,7 @@ Ask, in order:
 3. **Are the states named?** A UI card silent on empty/loading/error/mobile is an unsigned contract for the worst parts = revise.
 4. **Does it ride the design system or invent one?** New patterns are allowed — unflagged ones aren't. Undeclared pattern invention = flag; "use existing tokens" written plainly = sign.
 5. **Is sizing honest for craft?** A `lite` card hiding a redesign, a reworked flow, or a new component family = revise — same smuggle P&D hunts, different costume.
+6. **If the deliverable is video, is continuity anchored?** The card names target platforms/aspect variants and either cites the project's direction memory or states that a new one will be initialized. A video card with no platform/version surface or no memory anchor = revise.
 
 ## Verdict
 

@@ -26,8 +26,17 @@ memory.
   web/16x9, …); one shared cut is copied per slot and INDEX.md records its
   source version. MP4s are regenerable — `_bmad-output/**/*.mp4` is
   gitignored; the tree stays text-only. Video work requires
-  `vid-claude-motion-director` (srm: abdullatif06/claude-motion-director).
+  `motion-director` (house-owned, vendored in `sets/vid/motion-director`).
   (source: Operator directive 2026-11-28)
+
+- [confirmed 2026-12-06] Alignment confirmation grants pool eligibility only;
+  it never authorizes production. Production starts only from an explicit
+  Operator dispatch instruction frozen by `dispatch-order.py` into
+  `dispatch-orders/YYYY-MM-DD-NNN.yaml`; `ready-set.py` is advisory readiness,
+  never permission, and drains never absorb later confirmations. Review,
+  verify, ship, feed, and wave legs belong to the already-authorized story
+  order; newly confirmed backlog items never ride along.
+  (source: Operator directive 2026-12-06)
 
 ## Decision Log
 

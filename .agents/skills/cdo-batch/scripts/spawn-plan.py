@@ -5,8 +5,9 @@
 # ///
 """spawn-plan.py — deterministic multi-group dispatch launcher (13-45).
 
-Runs ready-set.py, then spawns ONE external session per dependency group
-from its spawn_plan — no LLM judgment anywhere:
+Runs ready-set.py for an EXPLICIT Operator dispatch instruction, freezes one
+dispatch-order artifact per dependency group, then spawns ONE external session
+per group — readiness never authorizes work by itself:
 
   - a multi-key group (dep-connected) → one linear drain session
     (`spawn-dispatch --keys k1,k2`), topo order preserved
@@ -19,7 +20,8 @@ carrying DEVIN_MODEL from --model / cdo.dispatch_model.
 
 Usage:
   uv run spawn-plan.py --orchestration-dir /path/docs/orchestration
-      --project-root /path/project [--model "..."] [--no-push]
+      --project-root /path/project --instruction "dispatch ..."
+      (--keys K1[,K2] | --all-confirmed) [--model "..."] [--no-push]
       [--dry-run] [-o result.json]
 
 Exit codes: 0=all spawned (or dry-run), 1=any spawn refused, 2=runtime error
@@ -38,6 +40,11 @@ def parse_args():
     p = argparse.ArgumentParser(description="Spawn one session per dependency group.")
     p.add_argument("--orchestration-dir", required=True)
     p.add_argument("--project-root", required=True)
+    p.add_argument("--instruction", required=True,
+                   help="verbatim explicit Operator dispatch instruction")
+    p.add_argument("--keys", default="", help="comma-separated explicit keys")
+    p.add_argument("--all-confirmed", action="store_true",
+                   help="freeze all confirmed keys present at order creation")
     p.add_argument("--model", default="",
                    help="worker model for every session (default: "
                         "cdo.dispatch_model, else GLM-5.3 Flash Low)")
@@ -49,11 +56,18 @@ def parse_args():
 
 def main():
     args = parse_args()
-    ready = subprocess.run(
-        [sys.executable, str(HERE / "ready-set.py"),
-         "--orchestration-dir", args.orchestration_dir,
-         "--project-root", args.project_root],
-        capture_output=True, text=True)
+    if bool(args.keys.strip()) == bool(args.all_confirmed):
+        print(json.dumps({"errors": ["choose exactly one selection: --keys or --all-confirmed"]}))
+        return 1
+    selected = []
+    if args.keys.strip():
+        selected = [k.strip() for k in args.keys.split(",") if k.strip()]
+    ready_cmd = [sys.executable, str(HERE / "ready-set.py"),
+                 "--orchestration-dir", args.orchestration_dir,
+                 "--project-root", args.project_root]
+    if selected:
+        ready_cmd += ["--keys", ",".join(selected)]
+    ready = subprocess.run(ready_cmd, capture_output=True, text=True)
     try:
         plan = json.loads(ready.stdout)
     except json.JSONDecodeError:
@@ -77,16 +91,31 @@ def main():
     spawned, refused = [], []
     for group in groups:
         keys = group["keys"]
+        order_cmd = [sys.executable, str(HERE / "dispatch-order.py"),
+                     "--orchestration-dir", args.orchestration_dir,
+                     "--project-root", args.project_root,
+                     "--instruction", args.instruction,
+                     "--keys", ",".join(keys)]
+        order_proc = subprocess.run(order_cmd, capture_output=True, text=True)
+        try:
+            order_data = json.loads(order_proc.stdout) if order_proc.stdout else {}
+        except json.JSONDecodeError:
+            order_data = {"errors": [order_proc.stdout[:400] or order_proc.stderr[:400]]}
+        if order_proc.returncode != 0:
+            refused.append({"keys": keys, "mode": group["mode"],
+                            "returncode": order_proc.returncode,
+                            "result": order_data,
+                            "stage": "dispatch-order"})
+            continue
+        order_path = (order_data.get("order") or {}).get("path")
         cmd = [sys.executable, str(HERE / "spawn-dispatch.py"),
                "--orchestration-dir", args.orchestration_dir,
                "--project-root", args.project_root,
-               "--local"]
+               "--local", "--order", str(order_path)]
         if args.no_push:
             cmd += ["--no-push"]
         if args.model:
             cmd += ["--model", args.model]
-        cmd += (["--keys", ",".join(keys)] if len(keys) > 1
-                else ["--key", keys[0]])
         if args.dry_run:
             cmd += ["--dry-run"]
         proc = subprocess.run(cmd, capture_output=True, text=True)

@@ -5,7 +5,7 @@
 # ///
 """ready-set.py — partition the confirmed pool into dispatchable vs waiting.
 
-The deterministic half of auto-dispatch. A key is dispatchable when:
+The deterministic readiness half of dispatch. It computes what *could* run; it never authorizes execution — only a frozen dispatch-order artifact does. A key is dispatchable when:
 
   1. it sits in pool.confirmed and a confirmed card exists
      (alignment/YYYY/MM/DD/ — never drafts/)
@@ -23,8 +23,8 @@ Usage:
       [--keys k1,k2] [--env-file /path/.env]
       [--stall-timeout-minutes 45] [-o result.json]
 
-Dispatch is LINEAR: one worker session drains the pool, key by key, on a
-single branch. `dispatch_now` is therefore one topo-ordered list — in-pool
+Dispatch is LINEAR when explicitly authorized: one worker session runs the
+order's frozen keys, key by key, on a single branch. `dispatch_now` is therefore one topo-ordered list — in-pool
 dep edges order dependencies first, pool order breaks ties. `touches:` is
 advisory context for reviewers, not a gate — sequential execution can't
 conflict with itself.
@@ -41,6 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cardlayout import confirmed_card as _confirmed_card  # noqa: E402
+from backlogindex import declared_matches_entry, scan_entries  # noqa: E402
 
 try:
     import yaml
@@ -116,31 +117,42 @@ def locked_keys(orch: Path, stall_minutes: int) -> set:
 
 
 def backlog_fields(orch: Path) -> dict:
-    """key -> {deps, touches, backlog} parsed from all backlog lines."""
+    """key -> dispatch metadata parsed from every flat or foldered backlog.
+
+    `backlog` is the backlog-index id (path under backlogs/ without .md);
+    flat legacy files therefore keep their historical stem. Hierarchy and
+    line metadata ride along for filtering/reporting but never fragment
+    the flat dispatch pool."""
     out = {}
     bd = orch / "backlogs"
     if not bd.is_dir():
         return out
-    for f in bd.glob("*.md"):
-        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-            m = KEY_LINE_RE.match(line.strip())
-            if not m:
-                continue
-            key = m.group(1)
-            deps, touches = [], []
-            dm = DEPS_RE.search(line)
-            if dm:
-                for raw in dm.group(1).split(","):
-                    words = raw.strip().split()
-                    tok = words[0] if words else ""
-                    if tok and tok.lower() not in DEP_NOISE \
-                            and KEY_TOKEN_RE.match(tok):
-                        deps.append(tok)
-            tm = TOUCHES_RE.search(line)
-            if tm:
-                touches = [t.strip().rstrip("*") for t in
-                           tm.group(1).split(",") if t.strip()]
-            out[key] = {"deps": deps, "touches": touches, "backlog": f.stem}
+    for e in scan_entries(bd):
+        key = e["key"]
+        try:
+            lines = Path(e["path"]).read_text(encoding="utf-8", errors="replace").splitlines()
+            line_tail = lines[e["line"] - 1] if 0 < e["line"] <= len(lines) else ""
+        except OSError:
+            line_tail = ""
+        deps, touches = [], []
+        dm = DEPS_RE.search(line_tail)
+        if dm:
+            for raw in dm.group(1).split(","):
+                words = raw.strip().split()
+                tok = words[0] if words else ""
+                if tok and tok.lower() not in DEP_NOISE \
+                        and KEY_TOKEN_RE.match(tok):
+                    deps.append(tok)
+        tm = TOUCHES_RE.search(line_tail)
+        if tm:
+            touches = [t.strip().rstrip("*") for t in
+                       tm.group(1).split(",") if t.strip()]
+        out[key] = {
+            "deps": deps, "touches": touches, "backlog": e["backlog"],
+            "theme": e.get("theme"), "epic": e.get("epic"),
+            "platform": e.get("platform"), "format": e.get("format"),
+            "kind": e.get("kind"),
+        }
     return out
 
 
@@ -210,7 +222,7 @@ def dept_produce_entry(orch: Path, backlog_stem: str):
     for dept, info in (caps.get("departments") or {}).items():
         if not isinstance(info, dict):
             continue
-        if Path(str(info.get("backlog", ""))).stem != backlog_stem:
+        if not declared_matches_entry(str(info.get("backlog", "")), backlog_stem):
             continue
         produce = (info.get("capabilities") or {}).get("produce")
         return dept, (produce or {}).get("entry")

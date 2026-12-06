@@ -35,6 +35,8 @@ except ImportError:
     print("error: pyyaml is required (PEP 723 dependency)", file=sys.stderr)
     sys.exit(2)
 
+from backlogindex import iter_backlog_files  # noqa: E402
+
 
 def parse_args():
     p = argparse.ArgumentParser(description="Assemble forensic case file.")
@@ -79,8 +81,9 @@ def main():
     backlog_hits = []
     bd = orch / "backlogs"
     if bd.is_dir():
-        for f in sorted(bd.glob("*.md")):
-            backlog_hits += [(f.name, l) for l in grep_file(f, key)]
+        for f in iter_backlog_files(bd):
+            rel = f.relative_to(bd).as_posix()
+            backlog_hits += [(rel, l) for l in grep_file(f, key)]
 
     cards = [str(c.relative_to(orch)) for c in orch.glob(
         f"alignment/**/{key}.md")] if (orch / "alignment").is_dir() else []

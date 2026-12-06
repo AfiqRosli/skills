@@ -1,5 +1,6 @@
-# Project video-direction memory — copy through scripts/direction_memory.py init.
-# One file per video project at {orchestration_dir}/direction-memory/{project-slug}.yaml.
+# Video-direction memory — copy through scripts/direction_memory.py init.
+# One-off project memories live at {orchestration_dir}/direction-memory/{project-slug}.yaml;
+# series memories live under direction-memory/{themes,epics,stories}/{slug}.yaml.
 schema_version: 3
 project:
   slug: ""

@@ -20,12 +20,42 @@ def git(root: Path, *args):
                           capture_output=True, text=True)
 
 
+def write_order(orch: Path, keys):
+    d = orch / "dispatch-orders"
+    d.mkdir(exist_ok=True)
+    path = d / "2099-01-01-001.yaml"
+    key_lines = chr(10).join(f"  - {k}" for k in keys)
+    text = chr(10).join([
+        "schema_version: 1",
+        "id: do-test-001",
+        "created_at: '2099-01-01T00:00:00Z'",
+        "created_by: operator-directive",
+        "instruction: test dispatch",
+        "status: pending",
+        "fixed: true",
+        "selection: {kind: explicit-keys}",
+        "keys:",
+        key_lines,
+        "",
+    ])
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
 def run_spawn(orch: Path, root: Path, *args, env_extra=None):
     env = dict(os.environ)
     env.pop("DEVIN_MODEL", None)  # 13-48 — the caller's own env leaks into
     # the resolution chain now; tests opt back in via env_extra
     if env_extra:
         env.update(env_extra)
+    kind = args[args.index("--kind") + 1] if "--kind" in args else "dispatch"
+    if kind == "dispatch" and "--order" not in args:
+        if "--keys" in args:
+            keys = args[args.index("--keys") + 1].split(",")
+        else:
+            keys = ["S7"]
+        order = write_order(orch, keys)
+        args = (*args, "--order", str(order))
     proc = subprocess.run(
         [sys.executable, str(SCRIPT), "--orchestration-dir", str(orch),
          "--key", "S7", "--project-root", str(root), *args],
@@ -517,6 +547,35 @@ class TestSpawnDispatch(unittest.TestCase):
             proc, data = run_spawn(orch, Path(tmp), "--dry-run")
             self.assertEqual(proc.returncode, 0)
             self.assertEqual(data["spawn"]["session_name"].startswith("w-S7-"), True)
+
+    def test_dispatch_requires_frozen_order(self):
+        """Confirmation/pool state is not execution authorization: a dispatch
+        spawn without --order refuses before any worker is planned."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            env = dict(os.environ)
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--orchestration-dir", str(orch),
+                 "--key", "S7", "--project-root", str(Path(tmp)), "--dry-run"],
+                capture_output=True, text=True, env=env)
+            data = json.loads(proc.stdout)
+            self.assertEqual(proc.returncode, 1)
+            self.assertTrue(any("requires --order" in e for e in data["errors"]))
+
+    def test_spawn_rejects_keys_that_do_not_match_order(self):
+        """The artifact is authoritative — a caller cannot widen or rewrite
+        the frozen key set at spawn time."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            order = write_order(orch, ["S7"])
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "--orchestration-dir", str(orch),
+                 "--keys", "S7,S8", "--project-root", str(Path(tmp)),
+                 "--order", str(order), "--dry-run", "--local"],
+                capture_output=True, text=True)
+            data = json.loads(proc.stdout)
+            self.assertEqual(proc.returncode, 1)
+            self.assertTrue(any("frozen dispatch order" in e for e in data["errors"]))
 
 
 if __name__ == "__main__":

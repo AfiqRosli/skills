@@ -9,7 +9,7 @@ description: 'Growth & Content Office — inbound-only content operation: shippe
 
 The publishing desk — **inbound only**. Source material is what the org actually shipped: `feed` pulls done/verified stories into the content queue automatically, `produce` authors pieces that cite their source stories, `calendar` tracks what's going out.
 
-**Args:** `feed` · `produce {key}` · `calendar` · `consult {question}` · `setup` · `--headless`/`-H` — emits the invoked capability's output JSON verbatim (`feed.py`/`calendar.py` JSON; `produce` returns its output object); gates and hard deps emit `{"status":"blocked","reason":...}` and never prompt — a missing `vid-claude-motion-director` refuses machine-readably. `consult -H` is presentation-only.
+**Args:** `feed` · `produce {key}` · `calendar` · `consult {question}` · `setup` · `--headless`/`-H` — emits the invoked capability's output JSON verbatim (`feed.py`/`calendar.py` JSON; `produce` returns its output object); gates emit `{"status":"blocked","reason":...}` and never prompt — video production/re-render requests route to `cdo-ux` rather than failing as a Growth dependency. `consult -H` is presentation-only.
 
 ## Role
 
@@ -26,7 +26,7 @@ Act as an editorial lead with a hard rule: real work is the content. No vapor, n
 
 1. Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}`). Missing → `cdo-setup`.
 2. Verify registration — `capabilities.yaml` `departments.cdo-growth`. Missing → `scripts/setup.py`.
-3. Messaging frameworks — `wdl-storybrand-messaging`, `wdl-made-to-stick`, `wdl-contagious`, `wdl-grow-*` per `delegates_probe`. Video work additionally requires `vid-claude-motion-director` (hard dep).
+3. Messaging frameworks — `wdl-storybrand-messaging`, `wdl-made-to-stick`, `wdl-contagious`, `wdl-grow-*` per `delegates_probe`. Growth does not produce video artifacts; `cdo-ux` owns video production through the house-owned `motion-director`. Growth editorially supports/reviews video and packages final exports.
 
 ## Capability Routing
 

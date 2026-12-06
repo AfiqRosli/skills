@@ -1,0 +1,215 @@
+# cdo-ux video composition profile — ratio-aware spatial contract.
+# Data first; the directing judgment that applies it lives in references/video-direction.md.
+version: 1
+
+coordinate_system:
+  origin: top_left
+  axes: {x: left_to_right, y: top_to_bottom}
+  unit: normalized_fraction_of_export_frame
+  precision: "record fx/fy to 6 decimals; derive pixels only after width/height are known"
+  formulas:
+    x_px: "width * fx"
+    y_px: "height * fy"
+    short_side_unit_px: "min(width, height) / 100"
+
+constants:
+  phi: 1.61803398875
+  inv_phi: 0.61803398875       # 1 / φ
+  inv_phi_squared: 0.38196601125 # 1 / φ²
+  thirds: [0.333333, 0.666667]
+  phi_grid: [0.381966, 0.618034]
+  optical_center: [0.5, 0.46]   # optical center sits above geometric center
+
+anchors:
+  center: [0.5, 0.5]
+  optical: [0.5, 0.46]
+
+  thirds_tl: [0.333333, 0.333333]
+  thirds_tr: [0.666667, 0.333333]
+  thirds_bl: [0.333333, 0.666667]
+  thirds_br: [0.666667, 0.666667]
+  thirds_top: [0.5, 0.333333]
+  thirds_bottom: [0.5, 0.666667]
+  thirds_left: [0.333333, 0.5]
+  thirds_right: [0.666667, 0.5]
+
+  phi_tl: [0.381966, 0.381966]
+  phi_tr: [0.618034, 0.381966]
+  phi_bl: [0.381966, 0.618034]
+  phi_br: [0.618034, 0.618034]
+  phi_top: [0.5, 0.381966]
+  phi_bottom: [0.5, 0.618034]
+  phi_left: [0.381966, 0.5]
+  phi_right: [0.618034, 0.5]
+
+  # Golden-triangle focal points depend on frame aspect. For a diagonal from
+  # top-left to bottom-right, q = W²/(W²+H²), r = H²/(W²+H²); the two foot
+  # points sit at (r,r) and (q,q) in normalized coordinates. Mirror x for the
+  # opposite diagonal. Production code exposes these as tri_diag_near/far and
+  # tri_mirror_near/far rather than hard-coding 0.36/0.64.
+  tri_diag_near: dynamic_aspect
+  tri_diag_far: dynamic_aspect
+  tri_mirror_near: dynamic_aspect_mirror
+  tri_mirror_far: dynamic_aspect_mirror
+
+systems:
+  thirds:
+    lines: [0.333333, 0.666667]
+    use_for: "open asymmetric frames, text+visual splits, lateral movement, dialogue-like alternation"
+    placement: "primary subject on one intersection; secondary element near the diagonally opposite intersection"
+  phi_grid:
+    lines: [0.381966, 0.618034]
+    use_for: "tighter poster/product frames where the subject should feel designed rather than pushed to the outer thirds"
+    placement: "same intersection logic as thirds, but about 4.8 percentage points closer to center"
+  optical_center:
+    point: [0.5, 0.46]
+    use_for: "single-object heroes, end cards, loop-seam marks, centered type that must not feel low"
+    placement: "balance around the optical center, not the geometric center"
+  golden_triangle:
+    use_for: "diagonal movement, strong leading lines, morphing handoffs, energetic transitions"
+    placement: "use the aspect-derived diagonal foot points; do not treat it as a static all-purpose grid"
+
+attention:
+  reading_direction_default: ltr
+  intersection_weights:
+    upper_left: strongest_entry
+    upper_right: secondary
+    lower_left: support
+    lower_right: terminal_exit
+  balance_rule: "one primary focal point per frame; balance it with one secondary element diagonally opposite (landscape/square) or lower in the stack (vertical)"
+  mirror_rule: "mirroring horizontally is allowed for motion direction, continuity, or RTL reading; keep the same vertical anchors"
+
+spacing:
+  unit: "u = min(width, height) / 100"
+  scale_u:
+    hairline: 1   # strokes, tiny offsets
+    inline: 2     # icon-label and tight inline gaps
+    related: 3    # label-to-control or inside one visual group
+    block: 5      # title-to-subtitle, card padding, grouped blocks
+    separate: 8   # title-to-visual or separation between major groups
+    section: 13   # scene-level negative space
+    canvas: 21    # rare outer-breathing-room adjustment
+  rules:
+    - "use named spacing tokens before raw u(n); arbitrary values require a geometric reason"
+    - "gaps inside a group are smaller than gaps between groups"
+    - "outer margins come from the ratio safe inset, not from spacing tokens"
+    - "text width scales with width; shapes, strokes, radii, and gaps scale with the short side"
+
+ratio_profiles:
+  wide:
+    aspect: "16:9"
+    frame: {width: 1920, height: 1080}
+    safe_inset: {left: 0.07, right: 0.07, top: 0.07, bottom: 0.08}
+    default_recipe: hero_split
+    recipes:
+      hero_split:
+        system: phi_grid
+        primary: phi_tl
+        secondary: phi_br
+        support: thirds_bl
+        negative_space: thirds_tr
+      centerpiece:
+        system: optical_center
+        primary: optical
+        support: phi_br
+        negative_space: phi_tl
+      end_card:
+        system: optical_center
+        primary: optical
+        cta: phi_bottom
+        negative_space: thirds_top
+      diagonal_handoff:
+        system: golden_triangle
+        from: tri_diag_near
+        to: tri_diag_far
+        support: tri_mirror_near
+
+  square:
+    aspect: "1:1"
+    frame: {width: 1080, height: 1080}
+    safe_inset: {left: 0.08, right: 0.08, top: 0.08, bottom: 0.09}
+    default_recipe: hero_split
+    recipes:
+      hero_split:
+        system: phi_grid
+        primary: phi_tl
+        secondary: phi_br
+        support: thirds_bl
+        negative_space: thirds_tr
+      centerpiece:
+        system: optical_center
+        primary: optical
+        support: phi_br
+        negative_space: phi_tl
+      end_card:
+        system: optical_center
+        primary: optical
+        cta: phi_bottom
+        negative_space: thirds_top
+      diagonal_handoff:
+        system: golden_triangle
+        from: tri_diag_near
+        to: tri_diag_far
+        support: tri_mirror_near
+
+  vertical:
+    aspect: "9:16"
+    frame: {width: 1080, height: 1920}
+    safe_inset: {left: 0.08, right: 0.08, top: 0.07, bottom: 0.10}
+    platform_social:
+      conservative_text_inset: {left: 0.111, right: 0.278, top: 0.125, bottom: 0.344}
+      note: "conservative vertical-social text box derived from measured TikTok in-feed guidance; use for critical copy/CTA, validate exact placement per platform"
+    default_recipe: vertical_stack
+    recipes:
+      vertical_stack:
+        system: phi_grid
+        hook: thirds_top
+        hero: optical
+        support: phi_bottom
+        negative_space: phi_right
+      hero_split:
+        system: phi_grid
+        primary: phi_top
+        secondary: optical
+        support: phi_bottom
+        negative_space: phi_tr
+      centerpiece:
+        system: optical_center
+        primary: optical
+        support: phi_bottom
+        negative_space: phi_top
+      end_card:
+        system: optical_center
+        primary: optical
+        cta: phi_bottom
+        negative_space: thirds_top
+      diagonal_handoff:
+        system: golden_triangle
+        from: tri_diag_near
+        to: tri_diag_far
+        support: tri_mirror_near
+
+layout_contract:
+  - "every scene direction names one composition system and one recipe; never mix grids in a single frame unless the mixture is the intended tension"
+  - "scene directions record normalized fx/fy coordinates for primary, secondary, support, text, and handoff shapes; prose such as 'a bit left' is not a layout coordinate"
+  - "wide/square default to hero_split; vertical defaults to vertical_stack; optical-center recipes are for single-subject/end/loop frames, not a fallback for every title"
+  - "important copy, logos, CTA, and product UI are clamped inside the ratio safe box after measuring the full element rectangle; vertical-social critical copy uses conservative_text_inset"
+  - "the same normalized recipe is re-evaluated for each export ratio; never reuse pixel x/y values across 9:16, 1:1, and 16:9"
+  - "intentional grid breaks are allowed only for a named effect and are recorded in memory decisions with the reason"
+
+research_sources:
+  - id: ixdf-rule-of-thirds
+    url: "https://ixdf.org/literature/article/the-rule-of-thirds-know-your-layout-sweet-spots"
+    claim: "thirds form a 3×3 grid; intersections act as focal/sweet spots for important elements"
+  - id: phi-grid-lines
+    url: "https://www.fibonnaci.com/golden-ratio-grid/"
+    claim: "phi-grid lines sit at 1/φ² ≈ 38.2% and 1/φ ≈ 61.8%, closer to center than thirds"
+  - id: optical-center
+    url: "https://vanseodesign.com/web-design/visual-balance/"
+    claim: "visual balance organizes around an optical center slightly above the geometric center; visual weight and direction affect balance"
+  - id: golden-triangle
+    url: "https://www.photoworkout.com/golden-triangle-photography/"
+    claim: "diagonal/perpendicular construction creates dynamic focal points along a visual path"
+  - id: vertical-safe-zones
+    url: "https://shotcraft.video/reference/platform-safe-zones/"
+    claim: "vertical social platforms reserve top/bottom and right-rail interface zones; safe boxes are working margins, not crop boundaries"

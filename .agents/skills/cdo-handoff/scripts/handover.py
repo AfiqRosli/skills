@@ -95,7 +95,8 @@ def infer_next(ledger: dict) -> str:
                 f"(steps: {', '.join(str(stories[k].get('step')) for k in in_flight)})")
     confirmed = (ledger.get("pool") or {}).get("confirmed") or []
     if confirmed:
-        return f"run ready-set + spawn workers for confirmed pool: {', '.join(confirmed)}"
+        return (f"confirmed pool awaiting explicit dispatch: {', '.join(confirmed)} "
+                f"(ready-set is advisory; dispatch-order.py + Operator instruction required)")
     return "confirmed pool empty — run cdo-align to draft candidates"
 
 

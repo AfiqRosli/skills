@@ -3,9 +3,9 @@
   "sets": {
     "srm": {
       "package": "skills",
-      "version": "0.7.0",
+      "version": "0.11.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-11-27T18:14:38.764Z",
+      "installedAt": "2026-12-06T12:05:01.072Z",
       "skills": [
         "srm-setup",
         "srm-sync"
@@ -13,9 +13,9 @@
     },
     "cdo": {
       "package": "skills",
-      "version": "0.8.0",
+      "version": "0.11.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-11-28T09:56:33.000Z",
+      "installedAt": "2026-12-06T12:05:00.574Z",
       "skills": [
         "cdo-academy",
         "cdo-align",
@@ -41,10 +41,10 @@
         "cdo-review-implement-refinement",
         "cdo-security-audit-uncommitted-changes",
         "cdo-setup",
+        "cdo-ux",
         "cdo-version-change-for-production",
         "cdo-version-upgrade",
-        "cdo-watch",
-        "cdo-ux"
+        "cdo-watch"
       ]
     },
     "scaffold": {
@@ -60,9 +60,9 @@
       "package": "skills",
       "version": "0.11.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-12-06T10:40:27.045Z",
+      "installedAt": "2026-12-06T12:05:00.905Z",
       "skills": [
-        "vid-claude-motion-director"
+        "motion-director"
       ]
     }
   }

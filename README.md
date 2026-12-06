@@ -11,7 +11,7 @@ House skill modules, installable into any project's `.agents/skills` via the exe
 | `srm`      | `srm-setup`, `srm-sync`                                       | Skills Repo Manager — maps external skill repos  |
 | `cdo`      | `cdo-*` (28)                                                  | Autonomous Delivery Org — departments + pipeline |
 | `scaffold` | `project-greenfield-scaffold`                                 | Greenfield project scaffold on the house spine   |
-| `vid`      | `vid-claude-motion-director`                                  | Motion video direction + rendering on HyperFrames, with the ratio-aware composition engine |
+| `vid`      | `motion-director`                                  | Motion video direction + rendering on HyperFrames, with the ratio-aware composition engine |
 
 ## Install
 
@@ -82,7 +82,7 @@ For `cdo`, when the bin detects a prior install (`cdo:` in `_bmad/config.yaml` o
 - `srm` → invoke `srm-setup`, then `srm-sync`
 - `cdo` → invoke the `cdo-setup` skill (requires a git repo and an official BMAD install at `_bmad/config.yaml`)
 - `scaffold` → invoke `project-greenfield-scaffold`
-- `vid` → invoke `vid-claude-motion-director`. If the project previously synced `abdullatif06/claude-motion-director` through srm, unregister it (`srm-sync` remove) — the vendored skill replaces it and srm must stop managing that folder
+- `vid` → invoke `motion-director`. If the project previously synced `abdullatif06/claude-motion-director` through srm, unregister it (`srm-sync` remove) — the vendored skill replaces it and srm must stop managing that folder
 
 ## This repo runs the org
 

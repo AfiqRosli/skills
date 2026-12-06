@@ -10,6 +10,7 @@ Confirmed card in, experience spec out — the depth the surface warrants.
 
 - **Experience spec** — `specs/{key}.ux.md`: users, flows, states (empty/loading/error/success), responsive + a11y notes, ACs expanded into observable behavior. The pair `DESIGN.md`/`EXPERIENCE.md` belongs to `bmad-ux` when installed — delegate the spec pass, don't re-derive it.
 - **Motion spec** — interaction map: what animates, trigger/properties/duration/easing, gesture handoffs, reduced-motion fallbacks. Route through the `motion` lens delegates.
+- **Video deliverable** — when the surface is itself a film/ad/social video, route to the `video` capability instead of forcing it into interface motion; `references/video-direction.md` owns the direction pack, memory, and motion-director handoff.
 - **Variants** — when the card leaves visual direction open, `emilkowalski-prototype` builds the candidate set; the Operator picks, the pick lands on the spec.
 - **Native surface** — `wondelai-ios-hig-design` / `emilkowalski-mobile-native` own platform-convention sections.
 

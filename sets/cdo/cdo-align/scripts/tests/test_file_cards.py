@@ -621,6 +621,35 @@ class TestFileCards(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
             self.assertTrue(any("backlog-map" in e for e in data["errors"]))
 
+    def test_backlog_map_directory_recurses_and_flips_epic_file(self):
+        """A backlog_map directory value is a live foldered backlog root;
+        new theme/epic files need no per-file config entry."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            f = nested / "365-ig-reels.md"
+            f.write_text("- [ ] UX365-IGR-W01 — week 1 batch\n", encoding="utf-8")
+            proc, data = run_file(
+                orch, [card("UX365-IGR-W01", 90, backlog="365-ig-reels")],
+                ["--backlog-map", json.dumps({"ux-programs": "backlogs/ux"})])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("- [A] UX365-IGR-W01", f.read_text(encoding="utf-8"))
+
+    def test_foldered_epic_stem_flips_without_backlog_map(self):
+        """Even when backlog_map is absent, a unique epic-file stem resolves
+        recursively instead of falling back to a missing flat file."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            f = nested / "365-ig-reels.md"
+            f.write_text("- [ ] UX365-IGR-W01 — week 1 batch\n", encoding="utf-8")
+            proc, data = run_file(
+                orch, [card("UX365-IGR-W01", 90, backlog="365-ig-reels")])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("- [A] UX365-IGR-W01", f.read_text(encoding="utf-8"))
+
     def test_cosign_stamp_files_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             orch = make_orch(Path(tmp))

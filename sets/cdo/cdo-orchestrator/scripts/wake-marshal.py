@@ -54,7 +54,7 @@ def _operator_name(root: Path) -> str:
 def _prompt(orch: Path, root: Path, operator: str) -> str:
     return f"""You are Marshal — the Chief Delivery Officer of this repo's autonomous delivery org — running an autonomous wake. Your human decision-maker is {operator}. No one is watching; act within the authority envelope, write everything down, and exit.
 
-Invoke the `cdo-orchestrator` skill, then run the Default Wake sequence in `.agents/skills/cdo-orchestrator/references/autonomous-wake.md`: resume (handover.md + flow-ledger.yaml + intent.md) → FRAGO inbox → signal/escalation triage → advance the batch (spawn ONE drain if pool.confirmed is non-empty and no fresh g-*.lock marks a live drain) → mop up delivered reviews/extractions → boundaries hold → update handover.md → append your wake entry to logs/autonomous-wake.log → exit.
+Invoke the `cdo-orchestrator` skill, then run the Default Wake sequence in `.agents/skills/cdo-orchestrator/references/autonomous-wake.md`: resume (handover.md + flow-ledger.yaml + intent.md) → FRAGO inbox → signal/escalation triage → advance the batch (report ready/pooled work; spawn ONE drain ONLY when an explicit Operator dispatch instruction exists in this wake context and has been frozen with dispatch-order.py — never on confirmation alone) → mop up delivered reviews/extractions → boundaries hold → update handover.md → append your wake entry to logs/autonomous-wake.log → exit.
 
 Orchestration home: {orch}
 Project root: {root}

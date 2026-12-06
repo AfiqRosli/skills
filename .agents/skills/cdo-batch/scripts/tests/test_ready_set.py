@@ -300,6 +300,25 @@ class TestReadySet(unittest.TestCase):
             self.assertEqual(data["dispatch_now"], [])
             self.assertTrue(any("dep S1" in r for r in data["waiting"]["S2"]))
 
+    def test_foldered_backlog_participates_in_flat_ready_pool(self):
+        """A theme/epic foldered UX backlog is scanned recursively and dept
+        ownership resolves through the parent ux backlog declaration."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp), confirmed=["UX365-IGR-W01"], backlog_text="")
+            nested = orch / "backlogs" / "ux" / "365-daily-content"
+            nested.mkdir(parents=True)
+            (nested / "365-ig-reels.md").write_text(
+                "---\ntheme: 365-daily-content\nepic: instagram-reels\nplatform: instagram\n---\n"
+                "- [x] UX365-IGR-W01 — week 1 batch | kind: video-batch | format: reels\n",
+                encoding="utf-8")
+            (orch / "capabilities.yaml").write_text(
+                "departments:\n  cdo-ux:\n    backlog: ux\n    capabilities:\n"
+                "      produce:\n        entry: cdo-ux\n",
+                encoding="utf-8")
+            proc, data = run_rs(orch)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["dispatch_now"], ["UX365-IGR-W01"])
+
 
 if __name__ == "__main__":
     unittest.main()

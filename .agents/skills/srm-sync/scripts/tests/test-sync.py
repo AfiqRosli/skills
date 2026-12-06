@@ -139,11 +139,11 @@ class TestMaterializeFlat(unittest.TestCase):
             report = {"mapped": [], "skipped": [], "warnings": []}
             _mod.materialize_flat(self._repo(), src, ".", src,
                                   self._skills_dir(td), "abc", report)
-            target = self._skills_dir(td) / "vid-claude-motion-director"
+            target = self._skills_dir(td) / "motion-director"
             self.assertTrue((target / "SKILL.md").is_file())
             fm, _ = _mod.parse_frontmatter(
                 (target / "SKILL.md").read_text(encoding="utf-8"))
-            self.assertEqual(fm["name"], "vid-claude-motion-director")
+            self.assertEqual(fm["name"], "motion-director")
             self.assertTrue((target / _mod.ORIGIN).exists())
             self.assertEqual(report["warnings"], [])
 

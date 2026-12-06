@@ -7,7 +7,7 @@ batch:
   manifest: []        # ordered backlog items for the batch
 
 pool:
-  confirmed: []       # Operator-aligned items eligible for dispatch
+  confirmed: []       # Operator-aligned items eligible for an explicit dispatch order
   quarantined: []     # blocked/deferred items with reasons
 
 stories: {}           # key -> {status, step, step_started, session, attempts, findings}

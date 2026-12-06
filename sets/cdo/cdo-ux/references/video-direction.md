@@ -1,6 +1,6 @@
 # Capability: video — direction with project memory
 
-A confirmed video item in, a consistent direction pack out; production itself belongs to the synced `vid-claude-motion-director` delegate. This office supplies the directing judgment, continuity memory, and UX/platform bar — it does not re-implement HyperFrames or the renderer.
+A confirmed video item in, a consistent direction pack out; production itself belongs to the house-owned `motion-director` delegate. This office supplies the directing judgment, continuity memory, and UX/platform bar — it does not re-implement HyperFrames or the renderer.
 
 ## Input
 
@@ -13,9 +13,18 @@ For a key-only run, use the project slug named by the card when present. Otherwi
 
 ## Memory contract
 
-Every run reads `{orchestration_dir}/direction-memory/{project-slug}.yaml` before directing and writes it before exit. Use `uv run scripts/direction_memory.py ... --project-root {project-root}` for memory operations — `show`, `init`, `validate`, `upsert`, `append`, and `link`; do not hand-edit the YAML. `upsert` owns changes to `locked_direction`, `platform_matrix`, `scene_directions`, and `exports`; `append` owns decisions, open questions, and notes; `link` owns artifact paths. Validate the memory before reporting done.
+Every run reads the applicable memory chain before directing and writes the story/project memory before exit. Use `uv run scripts/direction_memory.py ... --project-root {project-root}` for memory operations — `show`, `init`, `validate`, `upsert`, `append`, and `link`; do not hand-edit the YAML. `upsert` owns changes to `locked_direction`, `platform_matrix`, `scene_directions`, and `exports`; `append` owns decisions, open questions, and notes; `link` owns artifact paths. Validate the memory before reporting done.
 
-The memory is the per-project continuity layer: locked look, audience takeaway, emotional arc, platform matrix, scene directions, export versions, decisions, open questions, and links to the live artifacts. If the new request contradicts a locked decision, surface the conflict. An Operator override is appended as a new decision row — never rewrite history.
+The hierarchy mirrors the video backlog:
+
+- `direction-memory/themes/{theme}.yaml` — audience, promise, visual identity, taboo patterns, recurring tone (`--layer theme`);
+- `direction-memory/epics/{epic-or-platform-lane}.yaml` — platform matrix, aspect/duration, safe zones, template versions (`--layer epic --parent-theme {theme}`);
+- `direction-memory/stories/{story-key-or-batch-slug}.yaml` — episode/batch decisions, scene directions, exports, deviations (`--layer story --parent-theme {theme} --parent-epic {epic}`);
+- `direction-memory/{project-slug}.yaml` remains the legacy/project-level path for one-off films.
+
+A story links upward and may refine parent direction, but it never silently rewrites locked theme/epic direction. If the new request contradicts a locked decision, surface the conflict. An Operator override is appended as a new decision row at the correct level — never rewrite history.
+
+For weekly batch stories, the story memory is the batch memory. Daily outputs (`{batch-slug}-d01` … `d07`) are export rows/scene groupings inside it, not separate memory files unless one episode becomes a genuinely separate project.
 
 ## Direction policy
 
@@ -41,10 +50,11 @@ Apply `assets/composition-profile.yaml` as a coordinate system, not as a mood cu
 ## Produce
 
 - **Direction spec** — `{orchestration_dir}/specs/{key|project-slug}.video.md`: the directing chain, platform matrix, ratio-aware layout plan (composition system, recipe, normalized coordinates, spacing tokens, safe-box constraints), continuity risks, delegate handoff, and links to `BRIEF.md`, `LOOK.md`, `shotlist.md`, and `review_log.md` when those exist.
-- **Project handoff** — invoke `vid-claude-motion-director` for production. Its shot-list, stills, and critique gates remain authoritative; do not re-implement them.
-- **Memory update** — record what was locked, what changed, artifact paths, export versions, and unresolved questions before reporting done.
+- **Project handoff** — invoke `motion-director` for production. Its shot-list, stills, and critique gates remain authoritative; do not re-implement them. For a `video-batch` story, hand off one batch plan and require the per-day artifact slugs/exports named by the card.
+- **Editorial review** — cdo-ux owns the video artifact end-to-end. `cdo-growth` may act as editorial second reviewer according to the card/epic mode (`required`, `advisory`, `none`): hook, audience fit, repetition risk, caption angle, and brand/tone risk. `required` blocks final export readiness until recorded; `advisory` is captured as notes; `none` is reserved for internal/non-published experiments.
+- **Memory update** — record what was locked, what changed, artifact paths, export versions, editorial review outcome, and unresolved questions before reporting done.
 
-Missing `vid-claude-motion-director` means the direction spec may still be produced, but render/build/audit work is `blocked` with the missing delegate named. Do not hand-roll a fake render pass.
+Missing `motion-director` means the direction spec may still be produced, but render/build/audit work is `blocked` with the missing delegate named. Do not hand-roll a fake render pass.
 
 ## Headless contract
 
@@ -52,11 +62,11 @@ With `--headless`, a confirmed card authorizes direction-spec production and han
 
 - `reason: "shot_list_approval_required"` when build approval is absent.
 - `reason: "memory_conflict"` when the request contradicts locked direction; include `conflict: {locked_decision, requested_change}` and append an open question rather than overwriting the lock.
-- `reason: "missing_delegate"` when `vid-claude-motion-director` is unavailable.
+- `reason: "missing_delegate"` when `motion-director` is unavailable.
 
 ## Boundaries
 
-`cdo-growth` owns publishing calendar, channel copy, and export filing after final renders exist. The quality gate `export_handoff_confirmed` means the direction spec or memory links final render paths, platform versions, export rows, and `cdo-growth` as receiver; it does not mean growth has filed or published them. Interface animation inside product UI stays with the `motion` lens unless the deliverable is itself a video.
+`cdo-ux` owns the video artifact through final export readiness: direction, production quality, continuity, platform versions, and acceptance of the render. `cdo-growth` is the editorial second reviewer/support function and owns publishing calendar, captions/posting copy, and distribution packaging after final renders exist; it does not own the video backlog or visual production quality. The quality gate `export_handoff_confirmed` means the direction spec or memory links final render paths, platform versions, export rows, and `cdo-growth` as receiver; it does not mean growth has filed or published them. Interface animation inside product UI stays with the `motion` lens unless the deliverable is itself a video.
 
 ## Output
 

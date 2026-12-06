@@ -17,7 +17,7 @@ Pick the audit skill that matches the surface — two lenses max per audit; broa
 | confusing interactions, affordance gaps | `wondelai-design-everyday-things` |
 | worst-case data / edge states | `emilkowalski-break-ui` |
 | motion / animation quality | `emilkowalski-review-animations` · codebase-wide: `emilkowalski-improve-animations` |
-| video / film direction, continuity, platform cutdowns | `vid-claude-motion-director` critique loop, checked against the project direction memory |
+| video / film direction, continuity, platform cutdowns | `motion-director` critique loop, checked against the project direction memory |
 | visual craft — hierarchy, spacing, color | `wondelai-refactoring-ui` · type: `wondelai-web-typography` |
 | iOS / native conventions | `wondelai-ios-hig-design` · feel: `emilkowalski-mobile-native` |
 | holistic craft + accessibility | `pbakaus-impeccable` |

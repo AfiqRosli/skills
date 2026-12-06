@@ -6,7 +6,9 @@
 """direction_memory.py — deterministic project memory helper for cdo-ux video work.
 
 Commands:
-  init       create {orchestration}/direction-memory/{slug}.yaml from the template
+  init       create memory from the template — legacy project memories live at
+             direction-memory/{slug}.yaml; series layers live at
+             direction-memory/{themes,epics,stories}/{slug}.yaml
   validate   check memory sections and shapes against the template schema
   show       print the memory as JSON
   append     append a decision/note/open_question row without rewriting history
@@ -73,7 +75,14 @@ def parse_args():
     p.add_argument("--orchestration-dir",
                    help="default: cdo.orchestration_dir from {project-root}/_bmad/config.yaml, "
                         "then {project-root}/docs/orchestration")
-    p.add_argument("--project-slug", help="canonical lowercase kebab-case project slug")
+    p.add_argument("--project-slug", help="canonical lowercase kebab-case project/series slug")
+    p.add_argument("--layer", choices=["project", "theme", "epic", "story"],
+                   default="project",
+                   help="memory hierarchy layer; project keeps the legacy flat path")
+    p.add_argument("--parent-theme", default="",
+                   help="parent theme slug for epic/story memory")
+    p.add_argument("--parent-epic", default="",
+                   help="parent epic slug for story memory")
     p.add_argument("--from-key", default="", help="card key used to derive the canonical slug")
     p.add_argument("--input", default="", help="text to slugify")
     p.add_argument("--title", default="")
@@ -158,7 +167,10 @@ def paths(args):
     orch = resolve_orchestration(root, args.orchestration_dir)
     slug = command_slug(args)
     mem_dir = orch / "direction-memory"
-    return mem_dir / f"{slug}.yaml", slug
+    if args.layer == "project":
+        return mem_dir / f"{slug}.yaml", slug
+    dirname = {"theme": "themes", "epic": "epics", "story": "stories"}[args.layer]
+    return mem_dir / dirname / f"{slug}.yaml", slug
 
 
 def atomic_write_text(path, text):
@@ -322,7 +334,12 @@ def main():
             "title": args.title or slug,
             "card_key": args.card_key or args.from_key,
             "updated": time.strftime("%Y-%m-%d"),
+            "layer": args.layer,
         }
+        if args.parent_theme:
+            data["project"]["parent_theme"] = args.parent_theme
+        if args.parent_epic:
+            data["project"]["parent_epic"] = args.parent_epic
         dump_memory(path, data)
         emit({"status": "initialized", "memory": str(path), "project_slug": slug},
              0, args.output)

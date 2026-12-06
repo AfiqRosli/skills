@@ -14,8 +14,8 @@ silently wedges with stories owed.
 Recovery mirrors the scripted dead-drain takeover the duty officer runs
 by hand: break the dead session's locks, orphan its in-flight keys back
 through `outcome blocked` -> `reconfirm` (attempts preserved, findings
-journaled, WIP adoptable by the next claim), then respawn ONE drain on
-ready-set's topo-ordered dispatch_now.
+journaled, WIP adoptable by the next claim), then respawn only the dead worker's frozen-order keys — never newly
+confirmed pool work, which still requires explicit dispatch authorization.
 
 Cases per pass:
   live drain                        -> healthy, exit 0
@@ -137,7 +137,9 @@ def session_records(orch: Path) -> dict:
         name = rec.get("session_name")
         if name and rec.get("pid"):
             out[name] = {"pid": rec["pid"], "record": f.name,
-                         "started": rec.get("started", "")}
+                         "started": rec.get("started", ""),
+                         "dispatch_order": rec.get("dispatch_order"),
+                         "keys": rec.get("keys") or []}
     return out
 
 
@@ -396,34 +398,60 @@ def main() -> int:
                              "--orchestration-dir", str(orch),
                              "--mode", "intake"], root)
                 else:
-                    # one key per spawn — each dispatch is its own session
-                    # (its own console/session record); the finished
-                    # session's exit triggers the next key's spawn on a
-                    # later pass
-                    keys_csv = now_keys[0]
-                    if args.dry_run:
+                    # Recovery may continue ONLY an existing frozen dispatch
+                    # order owned by a dead worker. Pool confirmation by itself
+                    # is not authorization, so unattributed ready work is
+                    # reported and left for the Operator.
+                    recovery = None
+                    for sess in sorted(dead_sessions):
+                        rec = records.get(sess) or {}
+                        order = rec.get("dispatch_order")
+                        if not order:
+                            continue
+                        try:
+                            import yaml
+                            odoc = yaml.safe_load(Path(order).read_text(encoding="utf-8")) or {}
+                        except Exception:
+                            continue
+                        allowed = set(odoc.get("keys") or [])
+                        continuation = [k for k in now_keys if k in allowed]
+                        if continuation:
+                            recovery = {"session": sess, "order": order,
+                                        "keys": continuation}
+                            break
+                    if not recovery:
+                        report.update(status="awaiting-explicit-dispatch",
+                                      note="ready/pooled work has no live frozen "
+                                           "dispatch order; confirmation is not "
+                                           "authorization, so watchdog will not spawn",
+                                      dispatch_now=now_keys)
+                    elif args.dry_run:
                         report["actions"].append(
-                            f"would spawn drain --keys {keys_csv}")
+                            "would respawn dead authorized drain "
+                            f"--order {recovery['order']} --keys {','.join(recovery['keys'])}")
                     else:
                         rc, spawn = run(
                             [sys.executable, str(s["spawn"]),
                              "--orchestration-dir", str(orch),
                              "--project-root", str(root),
-                             "--keys", keys_csv], root, timeout=300)
-                        report["spawn"] = spawn \
-                            if isinstance(spawn, dict) \
-                            else {"raw": spawn, "rc": rc}
+                             "--order", recovery["order"],
+                             "--keys", ",".join(recovery["keys"]),
+                             "--continuation"], root, timeout=300)
+                        report["spawn"] = spawn                             if isinstance(spawn, dict)                             else {"raw": spawn, "rc": rc}
                         if rc == 0:
                             state["day_respawns"] += 1
                             state["respawns"].append(
                                 {"session": spawn.get("session_name"),
-                                 "at": iso(), "keys": now_keys})
+                                 "at": iso(), "keys": recovery["keys"]})
                             save_state(orch, state)
                             report.update(status="respawned",
-                                          dispatch_now=now_keys)
+                                          dispatch_now=recovery["keys"],
+                                          dispatch_order=recovery["order"])
                         else:
                             report.update(status="spawn-refused",
-                                          dispatch_now=now_keys)
+                                          dispatch_now=recovery["keys"],
+                                          dispatch_order=recovery["order"])
+
 
         report["status"] = report.get("status", "idle")
         log_line(orch, report)

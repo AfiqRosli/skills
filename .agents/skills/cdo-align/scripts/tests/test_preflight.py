@@ -139,6 +139,31 @@ class TestPreflight(unittest.TestCase):
             self.assertFalse(data["scaffold"]["checklist"])
             self.assertTrue(data["warnings"])
 
+    def test_foldered_theme_epic_backlog_scans_with_hierarchy(self):
+        """backlogs/ux/{theme}/{epic}.md is first-class; hierarchy rides as
+        metadata while keys stay flat."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            theme = orch / "backlogs" / "ux" / "365-daily-content"
+            theme.mkdir(parents=True)
+            (theme / "365-ig-reels.md").write_text(
+                "---\n"
+                "theme: 365-daily-content\n"
+                "epic: instagram-reels\n"
+                "platform: instagram\n"
+                "---\n\n"
+                "- [ ] UX365-IGR-W01 — Produce week 1 reels batch, 7 daily shorts | kind: video-batch | format: reels\n",
+                encoding="utf-8")
+            proc, data = run_preflight(orch, ["--all"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            row = next(w for w in data["worklist"] if w["key"] == "UX365-IGR-W01")
+            self.assertEqual(row["theme"], "365-daily-content")
+            self.assertEqual(row["epic"], "instagram-reels")
+            self.assertEqual(row["platform"], "instagram")
+            self.assertEqual(row["kind"], "video-batch")
+            self.assertEqual(row["backlog_id"],
+                             "ux/365-daily-content/365-ig-reels")
+
 
 if __name__ == "__main__":
     unittest.main()

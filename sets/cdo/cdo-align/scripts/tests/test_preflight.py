@@ -139,6 +139,61 @@ class TestPreflight(unittest.TestCase):
             self.assertFalse(data["scaffold"]["checklist"])
             self.assertTrue(data["warnings"])
 
+    def test_foldered_theme_epic_backlog_scans_with_hierarchy(self):
+        """backlogs/ux/{theme}/{epic}.md is first-class; hierarchy rides as
+        metadata while keys stay flat."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            theme = orch / "backlogs" / "ux" / "365-daily-content"
+            theme.mkdir(parents=True)
+            (theme / "365-ig-reels.md").write_text(
+                "---\n"
+                "theme: 365-daily-content\n"
+                "epic: instagram-reels\n"
+                "platform: instagram\n"
+                "---\n\n"
+                "- [ ] UX365-IGR-W01 — Produce week 1 reels batch, 7 daily shorts | kind: video-batch | format: reels\n",
+                encoding="utf-8")
+            proc, data = run_preflight(orch, ["--all"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            row = next(w for w in data["worklist"] if w["key"] == "UX365-IGR-W01")
+            self.assertEqual(row["theme"], "365-daily-content")
+            self.assertEqual(row["epic"], "instagram-reels")
+            self.assertEqual(row["platform"], "instagram")
+            self.assertEqual(row["kind"], "video-batch")
+            self.assertEqual(row["backlog_id"],
+                             "ux/365-daily-content/365-ig-reels")
+
+    def test_backlog_map_directory_scans_nested_once(self):
+        """A directory backlog_map value is recursive and does not duplicate
+        entries through its nested-id and stem aliases."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            theme = orch / "backlogs" / "ux" / "365-daily-content"
+            theme.mkdir(parents=True)
+            (theme / "365-ig-reels.md").write_text(
+                "- [ ] UX365-IGR-W01 — week batch | kind: video-batch\n",
+                encoding="utf-8")
+            proc, data = run_preflight(
+                orch, ["--all", "--backlog-map",
+                       json.dumps({"ux-programs": "backlogs/ux"})])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            keys = [w["key"] for w in data["worklist"]]
+            self.assertEqual(keys.count("UX365-IGR-W01"), 1)
+
+    def test_html_commented_backlog_examples_are_inert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            (orch / "backlogs" / "ux.md").write_text(
+                "<!-- Example — uncomment and edit when ready:\n"
+                "- [ ] UX365-SYS-001 — example system story\n"
+                "-->\n",
+                encoding="utf-8")
+            proc, data = run_preflight(orch, ["--all"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("UX365-SYS-001",
+                             [w["key"] for w in data["worklist"]])
+
 
 if __name__ == "__main__":
     unittest.main()

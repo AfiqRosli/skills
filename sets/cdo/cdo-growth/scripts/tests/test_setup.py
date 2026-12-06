@@ -45,8 +45,8 @@ class TestSetup(unittest.TestCase):
             caps = yaml.safe_load(
                 (root / "docs" / "orchestration" / "capabilities.yaml")
                 .read_text(encoding="utf-8"))
-            self.assertIn("vid-claude-motion-director",
-                          caps["departments"]["cdo-growth"]["requires"])
+            self.assertNotIn("requires",
+                          caps["departments"]["cdo-growth"])
 
 
 if __name__ == "__main__":

@@ -28,6 +28,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backlogindex import scan_entries  # noqa: E402
+
 try:
     import yaml
 except ImportError:
@@ -48,20 +50,20 @@ def parse_args():
 
 
 def backlog_deps(orch: Path) -> dict:
-    """key -> [dep keys] parsed from all backlog files."""
+    """key -> [dep keys] parsed recursively from flat/foldered backlogs."""
     deps = {}
     bd = orch / "backlogs"
     if not bd.is_dir():
         return deps
-    for f in bd.glob("*.md"):
-        text = f.read_text(encoding="utf-8", errors="replace")
-        for line in text.splitlines():
-            m = KEY_LINE_RE.match(line.strip())
-            if not m:
-                continue
-            dm = DEPS_RE.search(line)
-            if dm:
-                deps[m.group(1)] = [d.strip() for d in dm.group(1).split(",") if d.strip()]
+    for e in scan_entries(bd):
+        try:
+            lines = Path(e["path"]).read_text(encoding="utf-8", errors="replace").splitlines()
+            line = lines[e["line"] - 1] if 0 < e["line"] <= len(lines) else ""
+        except OSError:
+            line = ""
+        dm = DEPS_RE.search(line)
+        if dm:
+            deps[e["key"]] = [d.strip() for d in dm.group(1).split(",") if d.strip()]
     return deps
 
 

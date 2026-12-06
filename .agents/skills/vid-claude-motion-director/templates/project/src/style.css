@@ -17,13 +17,9 @@ html, body { margin: 0; overflow: hidden; background: var(--bg); }
 .scene {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 0 8%;            /* safe side margins in every format */
   color: var(--fg);
+  /* Composition is explicit through src/layout.js anchors/recipes; the base scene
+     does not center or pad content by default. */
 }
 
 .title {
@@ -42,7 +38,7 @@ html, body { margin: 0; overflow: hidden; background: var(--bg); }
 /* Rising words (s.rise): each word slides up through a clip-path, as if from a mask line */
 .word { display: inline-block; padding-bottom: 0.08em; }
 .hl { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--font-display);
-  font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; padding: 0 8%; color: var(--fg); }
+  font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; color: var(--fg); }
 /* Accent word: brand color, but a text-safe shade (check contrast: many brand accents fail 3:1 as text) */
 .hl em { font-style: italic; color: var(--accent-ink, var(--accent)); }
 

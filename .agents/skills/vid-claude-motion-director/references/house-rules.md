@@ -39,6 +39,7 @@ Defaults when LOOK.md doesn't say otherwise:
   button from the cursor), not a crossfade.
 - The camera is one transform on one container, one move at a time, zoom in log space.
 - UI in focus fills at least half the frame width. No on-screen text below 28 px at full size.
+- Composition uses the ratio-aware layout system (`references/layout.md`): one named grid per frame, one primary focal element, exact anchors/coordinates, spacing tokens, and safe-box fitting. "Move it a bit" is not a layout value.
 
 ## 4. Banned looks
 

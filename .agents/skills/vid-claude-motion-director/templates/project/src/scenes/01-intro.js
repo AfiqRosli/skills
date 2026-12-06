@@ -1,8 +1,10 @@
 // Demo scene 1 of 2: masked title rise, and a line that grows from the handoff dot
 // and collapses back into it. Replace with the approved shot list.
 MS.scene("intro", (s) => {
-  const { L, u, w } = s;
-  const cx = L.W / 2, cy = L.H / 2;
+  const { L, w } = s;
+  const r = s.recipe ? s.recipe("centerpiece") : { primary: { x: L.W / 2, y: L.H / 2 } };
+  const cx = r.primary.x, cy = r.primary.y;
+  const gap = L.space ? L.space.related : L.u * 3;
   const h = L.u * 1.2;          // line thickness = handoff dot size
   const full = L.u * 40;        // full line width
 
@@ -10,8 +12,8 @@ MS.scene("intro", (s) => {
   const title = s.$(".intro-title");
   const line = s.$(".line");
 
-  // Layout (reframe, don't crop): title sits just above the centre line.
-  Object.assign(title.style, { position: "absolute", left: 0, right: 0, bottom: `calc(50% + ${u(4)})`, fontSize: w(L.wide ? 7 : 10) });
+  // Layout (reframe, don't crop): title sits just above the optical-center line.
+  Object.assign(title.style, { position: "absolute", left: 0, right: 0, bottom: `${L.H - cy + gap}px`, fontSize: w(L.wide ? 7 : 10) });
   Object.assign(line.style, { top: cy - h / 2 + "px", height: h + "px" });
 
   // Words rise on the beat, then leave upward before the handoff.

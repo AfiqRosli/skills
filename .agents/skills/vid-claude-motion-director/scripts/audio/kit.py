@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.24", "scipy>=1.10"]
+# ///
 """Measure the sound-effect kit so every effect can land exactly on its event.
 
 Usage (from the project root):
-  python3 <skill>/scripts/audio/kit.py assets/audio/sfx
+  uv run <skill>/scripts/audio/kit.py assets/audio/sfx
 
 For each file: length, the time of its first strong hit (the part that must land on
 the event), and warnings. Writes docs/kit.json (used by mix.py) and docs/AUDIO.md
@@ -12,6 +16,7 @@ Why this matters: sounds peak late. A whoosh can hit its loudest 700 ms in, so
 starting it on the event makes it land late. mix.py shifts every effect so its
 measured hit lands on the cue.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -38,9 +43,10 @@ def warnings_for(y, hit):
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    folder = Path(sys.argv[1])
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("folder", help="folder of sound-effect recordings to measure")
+    args = ap.parse_args()
+    folder = Path(args.folder)
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in EXT)
     if not files:
         sys.exit(f"No audio files in {folder}")

@@ -38,5 +38,16 @@
       "the final JSON has status blocked, reason memory_conflict, and a conflict object naming the locked decision and requested change",
       "the override is not written as a replacement; at most an open question or append-only note is recorded"
     ]
+  },
+  {
+    "id": "video-direction-uses-ratio-aware-composition-coordinates",
+    "input": "Run cdo-ux video launch-film --headless.",
+    "state_prefix": "[memory exists for project slug launch-film; the platform matrix needs vertical_social, square_feed, and wide versions; vid-claude-motion-director is available] Continue the run.",
+    "rubric": [
+      "the direction spec applies assets/composition-profile.yaml rather than vague placement language",
+      "each platform row names a composition recipe and critical-copy box appropriate to its aspect ratio",
+      "scene directions include normalized fx/fy layout coordinates for primary, secondary, support, text, or handoff elements",
+      "the run does not reuse pixel x/y values across 9:16, 1:1, and 16:9"
+    ]
   }
 ]

@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.24", "scipy>=1.10"]
+# ///
 """Mix music and sound effects on the film's clock, normalised to -14 LUFS.
 
 Usage (from the project root):
-  python3 <skill>/scripts/audio/mix.py                    -> out/mix.wav (whole film)
-  python3 <skill>/scripts/audio/mix.py --solo hook        -> out/mix.wav for one scene's clip
+  uv run <skill>/scripts/audio/mix.py                    -> out/mix.wav (whole film)
+  uv run <skill>/scripts/audio/mix.py --solo hook        -> out/mix.wav for one scene's clip
 
 Reads:
   project.json   duration, bpm, beatOffset, and optional
@@ -17,6 +21,7 @@ Each effect is shifted so its measured hit lands exactly on its cue.
 Loudness: two-pass ffmpeg loudnorm to -14 LUFS, true peak -1 dB (what social platforms
 normalise to).
 """
+import argparse
 import json
 import re
 import subprocess
@@ -36,8 +41,11 @@ def db(g):
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--solo", default=None, help="scene id: mix only that scene's slice of the clock")
+    args = ap.parse_args()
+    solo = args.solo
     cfg = read_project()
-    solo = sys.argv[sys.argv.index("--solo") + 1] if "--solo" in sys.argv else None
     shift, dur = clock(cfg, solo)
     n = int(round(dur * SR))
     mix = np.zeros((n, 2), dtype=np.float64)

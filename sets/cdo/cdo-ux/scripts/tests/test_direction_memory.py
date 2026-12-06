@@ -122,7 +122,7 @@ class TestDirectionMemory(unittest.TestCase):
 
     def test_validate_uses_template_as_schema_source(self):
         template = yaml.safe_load((ASSETS / "direction-memory.template.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(template["schema_version"], 2)
+        self.assertEqual(template["schema_version"], 3)
         self.assertIn("exports", template)
         direction_map = yaml.safe_load((ASSETS / "direction-map.yaml").read_text(encoding="utf-8"))
         self.assertNotIn("required_memory_sections", direction_map)

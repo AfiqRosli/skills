@@ -15,6 +15,7 @@ policy:
     - platform_version
   memory_root: "{orchestration_dir}/direction-memory"
   memory_file: "{orchestration_dir}/direction-memory/{project-slug}.yaml"
+  composition_profile: assets/composition-profile.yaml
   owner_delegate: vid-claude-motion-director
 
 routes:
@@ -55,6 +56,8 @@ quality_gates:
     - look_locked_in_memory
     - shotlist_matches_intention_chain
     - platform_matrix_complete
+    - composition_profile_applied
+    - layout_coordinates_locked
     - explicit_shotlist_approval_present
   before_delivery:
     - continuity_checked
@@ -66,16 +69,25 @@ quality_gates:
 platform_defaults:
   vertical_social:
     aspect: "9:16"
+    frame: {width: 1080, height: 1920}
     hook_window_seconds: 2
     sound: assume-on-but-legible-muted
     safe_zones: required
+    composition_recipe: vertical_stack
+    critical_copy_box: platform_social.conservative_text_inset
   square_feed:
     aspect: "1:1"
+    frame: {width: 1080, height: 1080}
     hook_window_seconds: 2
     sound: assume-on-but-legible-muted
     safe_zones: required
+    composition_recipe: hero_split
+    critical_copy_box: ratio_safe_inset
   wide:
     aspect: "16:9"
+    frame: {width: 1920, height: 1080}
     hook_window_seconds: 3
     sound: optional
     safe_zones: platform-dependent
+    composition_recipe: hero_split
+    critical_copy_box: ratio_safe_inset

@@ -34,7 +34,7 @@ for (let i = 0; i < args.length; i++) {
   positional.push(args[i]);
 }
 if (args.includes("--solo") && !solo) throw new Error("--solo needs a scene id");
-const name = positional[0] || (cfg.formats && cfg.formats[0]);
+const name = positional[0] || cfg.formats?.[0];
 
 if (!Array.isArray(cfg.formats) || cfg.formats.length === 0) throw new Error("project.json needs a non-empty formats array");
 const f = FORMATS[name];
@@ -49,7 +49,7 @@ const round = (x) => Math.round(x * 1000) / 1000;
 let duration = cfg.duration;
 if (scenes.length) {
   const total = round(offset + scenes.reduce((a, s) => a + s.beats, 0) * beatLen);
-  if (cfg.duration !== total) { cfg.duration = total; writeFileSync("project.json", JSON.stringify(cfg, null, 2) + "\n"); }
+  if (cfg.duration !== total) { cfg.duration = total; writeFileSync("project.json", `${JSON.stringify(cfg, null, 2)}\n`); }
   duration = total;
 }
 if (solo) {
@@ -73,6 +73,7 @@ const sections = scenes
   .filter(Boolean).join("\n");
 
 const fontsLink = existsSync("fonts.css") ? '    <link rel="stylesheet" href="fonts.css" />' : "";
+const layoutScript = existsSync("src/layout.js") ? '    <script src="src/layout.js"></script>' : "";
 const sceneFiles = existsSync("src/scenes") ? readdirSync("src/scenes").filter((x) => x.endsWith(".js")).sort() : [];
 const tags = sceneFiles.map((x) => `    <script src="src/scenes/${x}"></script>`).join("\n");
 const scenesAttr = JSON.stringify(scenes.map(({ id, beats }) => ({ id, beats }))).replaceAll("'", "&#39;");
@@ -81,6 +82,6 @@ const html = shell
   .replaceAll("{{W}}", f.W).replaceAll("{{H}}", f.H).replaceAll("{{RES}}", f.RES)
   .replaceAll("{{NAME}}", name).replaceAll("{{DUR}}", duration).replaceAll("{{FPS}}", cfg.fps ?? 30)
   .replaceAll("{{BPM}}", bpm).replaceAll("{{OFFSET}}", solo ? 0 : offset)
-  .replaceAll("{{SOLO}}", solo).replaceAll("{{SCENES}}", scenesAttr).replaceAll("{{SCENE_SCRIPTS}}", tags).replaceAll("{{FONTS}}", fontsLink).replaceAll("{{SECTIONS}}", sections);
+  .replaceAll("{{SOLO}}", solo).replaceAll("{{SCENES}}", scenesAttr).replaceAll("{{SCENE_SCRIPTS}}", tags).replaceAll("{{FONTS}}", fontsLink).replaceAll("{{LAYOUT_SCRIPT}}", layoutScript).replaceAll("{{SECTIONS}}", sections);
 writeFileSync("index.html", html);
 console.log(`index.html -> ${name} ${f.W}x${f.H}, ${duration}s @ ${cfg.fps ?? 30}fps${solo ? `, solo scene "${solo}"` : ""}`);

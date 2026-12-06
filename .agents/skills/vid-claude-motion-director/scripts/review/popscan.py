@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.24"]
+# ///
 """Pop scan and loop check: find glitches the eye misses at full speed.
 
 Usage (from the project root):
-  python3 <skill>/scripts/review/popscan.py out/vertical.final.mp4 [--loop]
+  uv run <skill>/scripts/review/popscan.py out/vertical.final.mp4 [--loop]
 
 Pop: a single frame that jumps far more than its neighbours (frame i differs from both
 i-1 and i+1, while i-1 and i+1 are close to each other). Viewers notice these on the
@@ -12,6 +16,7 @@ third loop even when you don't at full speed.
 Prints every pop with its time and writes out/review/pops.png (each pop with its
 neighbours) when any are found. Needs numpy and ffmpeg.
 """
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -35,9 +40,11 @@ def frames(path):
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    path, loop = sys.argv[1], "--loop" in sys.argv
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("video", help="rendered video to scan")
+    ap.add_argument("--loop", action="store_true", help="also check the loop seam (last frame equals the first)")
+    args = ap.parse_args()
+    path, loop = args.video, args.loop
     f, fps = frames(path)
     d = lambda a, b: float(np.mean(np.abs(a - b)))
     pops = []

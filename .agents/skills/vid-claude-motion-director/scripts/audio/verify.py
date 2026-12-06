@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.24", "scipy>=1.10"]
+# ///
 """Prove every sound effect lands on its cue in a finished video.
 
 Usage (from the project root):
-  python3 <skill>/scripts/audio/verify.py out/vertical.final.mp4
-  python3 <skill>/scripts/audio/verify.py out/clips/hook.final.mp4 --solo hook
+  uv run <skill>/scripts/audio/verify.py out/vertical.final.mp4
+  uv run <skill>/scripts/audio/verify.py out/clips/hook.final.mp4 --solo hook
 
 For each cue in docs/cues.json, finds where that effect actually sits in the video's
 soundtrack (cross-correlation with the effect file, so music underneath doesn't fool
 it) and reports the error. Fails if any effect is more than 10 ms off.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -22,11 +27,13 @@ TOLERANCE_MS = 10
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    y = load(sys.argv[1])
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("video", help="final video whose sound sync is verified")
+    ap.add_argument("--solo", default=None, help="scene id when verifying a solo clip")
+    args = ap.parse_args()
+    y = load(args.video)
     cfg = read_project()
-    solo = sys.argv[sys.argv.index("--solo") + 1] if "--solo" in sys.argv else None
+    solo = args.solo
     shift, dur = clock(cfg, solo)
     cues = json.loads(Path("docs/cues.json").read_text())
     kit = json.loads(Path("docs/kit.json").read_text())

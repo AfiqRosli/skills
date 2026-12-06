@@ -24,23 +24,23 @@ used; say so in the delivery note.
 #    assets/audio/sfx/*.wav|mp3    one short sound per event type: click, whoosh, pop, ding...
 
 # 2. Measure the music: tempo, beat grid, downbeats, drop
-python3 <skill>/scripts/audio/analyze.py assets/audio/music.mp3
+uv run <skill>/scripts/audio/analyze.py assets/audio/music.mp3
 
 # 3. Line the song up so the drop lands on the key visual moment (film beat N)
-python3 <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat proof:0   # drop on beat 0 of scene "proof"
+uv run <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat proof:0   # drop on beat 0 of scene "proof"
 node <skill>/scripts/shells.mjs                # picks up the new bpm
 
 # 4. Measure the effects
-python3 <skill>/scripts/audio/kit.py assets/audio/sfx
+uv run <skill>/scripts/audio/kit.py assets/audio/sfx
 
 # 5. Write docs/cues.json while building scenes (same beats as the picture)
 #    [{"scene": "demo", "beat": 3, "sound": "click"}, {"scene": "proof", "beat": 0, "sound": "whoosh", "gain": -6}]
 
-# 6. Render: render-all.sh mixes, attaches sound to every format, and verifies sync
-bash <skill>/scripts/render-all.sh draft
+# 6. Render: render_all.py mixes, attaches sound to every format, and verifies sync
+uv run <skill>/scripts/render_all.py draft
 ```
 
-Tools on their own: `mix.py` (writes `out/mix.wav`), `mux.sh` (attaches it to videos
+Tools on their own: `mix.py` (writes `out/mix.wav`), `mux.py` (attaches it to videos
 as `*.final.mp4`), `verify.py` (proves every effect landed within 10 ms).
 
 ## Rule 2: never trust an automatic beat grid blindly

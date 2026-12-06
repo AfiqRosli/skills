@@ -11,7 +11,7 @@
  * project.json lists the order and length in beats:
  *   "scenes": [{ "id": "hook", "beats": 12 }, { "id": "demo", "beats": 20 }]
  *
- * Solo mode (scripts/clip.sh <id>) builds one scene alone, starting at 0, so each
+ * Solo mode (scripts/clip.py <id>) builds one scene alone, starting at 0, so each
  * scene can be rendered and judged as its own clip before the film is joined.
  *
  * The scene API (s):

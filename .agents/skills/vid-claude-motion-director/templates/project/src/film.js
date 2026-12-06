@@ -11,7 +11,7 @@
  * project.json lists the order and length in beats:
  *   "scenes": [{ "id": "hook", "beats": 12 }, { "id": "demo", "beats": 20 }]
  *
- * Solo mode (scripts/clip.sh <id>) builds one scene alone, starting at 0, so each
+ * Solo mode (scripts/clip.py <id>) builds one scene alone, starting at 0, so each
  * scene can be rendered and judged as its own clip before the film is joined.
  *
  * The scene API (s):
@@ -21,7 +21,8 @@
  *   s.at(beat)    ABSOLUTE time of a beat counted from this scene's start (for tl positions)
  *   s.B(beats)    a LENGTH of beats in seconds (for durations)
  *   s.start, s.end, s.beats   the scene's window on the film clock
- *   s.L, s.u(n), s.w(n)       layout and size helpers (see scenes rules below)
+ *   s.L, s.u(n), s.w(n)       layout and size helpers; s.L carries anchors, grid, space,
+ *                             safe boxes, s.anchor(), s.fit() and s.recipe() from src/layout.js
  *   s.frame(fn)   per-frame function fn(t, local) where local = seconds into this scene
  *   s.headline(text)          <h2 class="hl">; *accent words* (one or several) become <em>
  *   s.rise(el, beat, step, outBeat)   words rise in one by one (and out), as if from a mask line
@@ -41,11 +42,17 @@
   function buildFilm() {
     const root = document.getElementById("root");
     const d = root.dataset;
-    const L = { name: d.msFormat, W: Number(d.width), H: Number(d.height) };
-    L.u = Math.min(L.W, L.H) / 100;
-    L.portrait = L.H > L.W;
-    L.wide = L.W > L.H;
-    L.pad = { x: L.W * 0.08, y: L.H * 0.08 };
+    const L = window.MSLayout
+      ? window.MSLayout.create(Number(d.width), Number(d.height), d.msFormat)
+      : { name: d.msFormat, W: Number(d.width), H: Number(d.height) };
+    if (!window.MSLayout) {
+      // Compatibility for projects created before src/layout.js existed. New
+      // projects should include the layout foundation; never branch on this path.
+      L.u = Math.min(L.W, L.H) / 100;
+      L.portrait = L.H > L.W;
+      L.wide = L.W > L.H;
+      L.pad = { x: L.W * 0.08, y: L.H * 0.08 };
+    }
     const u = (n) => n * L.u + "px";
     const w = (n) => (n / 100) * L.W + "px";
 
@@ -114,6 +121,7 @@
       };
       build({
         id: sc.id, el, tl, L, u, w, maskWords, headline, rise,
+        anchor: L.anchor, fit: L.fit, recipe: L.recipe,
         start, end: start + len, beats: sc.beats,
         $: (sel) => el.querySelector(sel),
         $$: (sel) => el.querySelectorAll(sel),

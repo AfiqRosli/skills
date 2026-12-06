@@ -21,7 +21,7 @@ Read the machine checks too: `popscan.py` (pops, loop seam) and `verify.py` (sou
 | 2 | Readability | Every word reads at 360 px wide. Nothing important under 28 px at full size. |
 | 3 | Motion quality | Everything moves on springs. No linear slides, no fades-in, no dead frames, no pops. |
 | 4 | Variety | Something new every 2 to 4 seconds. No hold longer than a beat and a half. |
-| 5 | Composition | Clear focal point per shot, safe margins respected, reframed well in every format. |
+| 5 | Composition | One named grid per shot, primary on its recipe anchor, spacing tokens consistent, full copy rectangles inside safe/platform boxes, reframed well in every format. |
 | 6 | Truth | Real product UI, real data, real integrations. Anything illustrative is labelled "Example data". |
 | 7 | Sound sync | Every visible event has its sound on the beat. `verify.py` passes. The drop lands on the key moment. |
 | 8 | Brand | Colors, fonts and voice match `docs/style_guide.md` and the brand kit. |
@@ -49,7 +49,7 @@ Each with a timestamp, what's wrong, and **the result you want**, not just the f
 ## 5. Fix, re-check, log
 
 1. Fix those 3 problems only. Keep timing and sound unchanged unless the problem is timing.
-2. Re-check with stills at the affected beats (`stills.sh <beats>`) before re-rendering.
+2. Re-check with stills at the affected beats (`stills.py <beats>`) before re-rendering.
 3. Re-render, regenerate the sheets, score again.
 4. Log the round in `docs/review_log.md`.
 5. Repeat until every score is 8 or higher. Minimum 3 rounds.

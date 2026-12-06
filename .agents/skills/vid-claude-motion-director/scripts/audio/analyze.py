@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7"]
+# ///
 """Measure a music track: tempo, beat grid, downbeats and the drop.
 
 Usage (from the project root):
-  python3 <skill>/scripts/audio/analyze.py assets/audio/music.mp3
-  python3 <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat 16
-  python3 <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat proof:0   # beat 0 of scene "proof"
-  python3 <skill>/scripts/audio/analyze.py music.mp3 --bpm 120        # override a wrong tempo
-  python3 <skill>/scripts/audio/analyze.py music.mp3 --drop 64.06     # override a wrong drop
+  uv run <skill>/scripts/audio/analyze.py assets/audio/music.mp3
+  uv run <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat 16
+  uv run <skill>/scripts/audio/analyze.py assets/audio/music.mp3 --drop-at-beat proof:0   # beat 0 of scene "proof"
+  uv run <skill>/scripts/audio/analyze.py music.mp3 --bpm 120        # override a wrong tempo
+  uv run <skill>/scripts/audio/analyze.py music.mp3 --drop 64.06     # override a wrong drop
 
 Writes docs/beats.json and docs/beats.png (waveform with beats and the drop marked).
 With --drop-at-beat N it also lines the song up with the film: the drop lands on

@@ -64,12 +64,12 @@ still render any frame directly.
 
 ## Motion blur
 
-HyperFrames has no built-in motion blur. `scripts/blur-render.sh` renders several
+HyperFrames has no built-in motion blur. `scripts/blur_render.py` renders several
 subframes per output frame and blends them, like a real camera shutter.
 
 ```bash
-bash <skill>/scripts/blur-render.sh out/wide.mp4 8 delivery
-bash <skill>/scripts/audio/mux.sh out/wide.mp4     # blur renders are silent: attach the mix
+uv run <skill>/scripts/blur_render.py out/wide.mp4 8 delivery
+uv run <skill>/scripts/audio/mux.py out/wide.mp4     # blur renders are silent: attach the mix
 ```
 
 - 4 subframes: default. 8: fast moves (anything moving more than about 15 px per frame).

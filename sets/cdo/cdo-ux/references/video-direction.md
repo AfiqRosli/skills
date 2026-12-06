@@ -7,7 +7,7 @@ A confirmed video item in, a consistent direction pack out; production itself be
 `{key}` — a confirmed ux item whose card names a film, launch video, product reel, motion ad, social video, animated explainer, or video audit.
 `{project-slug}` — an existing video project to resume or re-cut.
 
-`{project-root}` is the project working directory. Resolve `{orchestration_dir}` from `{project-root}/_bmad/config.yaml` `cdo.orchestration_dir`, defaulting to `{project-root}/docs/orchestration`. Use `assets/direction-map.yaml` for route matching, memory location, quality gates, and platform defaults. Match the route before opening memory; `interface_motion` redirects to the motion/design route and never initializes video memory. `assets/direction-memory.template.yaml` is the memory schema source.
+`{project-root}` is the project working directory. Resolve `{orchestration_dir}` from `{project-root}/_bmad/config.yaml` `cdo.orchestration_dir`, defaulting to `{project-root}/docs/orchestration`. Use `assets/direction-map.yaml` for route matching, memory location, quality gates, platform defaults, and the composition-profile path. Match the route before opening memory; `interface_motion` redirects to the motion/design route and never initializes video memory. `assets/direction-memory.template.yaml` is the memory schema source. `assets/composition-profile.yaml` is the spatial contract for every video platform matrix, scene layout, and direction spec.
 
 For a key-only run, use the project slug named by the card when present. Otherwise use `slugify --from-key {key}` or `init --from-key {key} --title {title}`; never invent a separate spelling.
 
@@ -28,9 +28,19 @@ Apply the cinema-direction chain as a system, not as shot decoration: purpose �
 - **Real material only.** Product UI, numbers, logos, claims, integrations, and customer proof must come from real sources or be labeled illustrative. This is also a hard rule of the motion-director delegate.
 - **AI or code-generated video still needs directing.** Prompts and scene code are production documents: subject anchors, action beats, camera movement, lighting recipe, palette, mood, duration, aspect, continuity references, and negative constraints. Iterate one variable at a time; use tighter detail for consistency and lighter detail only when exploration is the goal.
 
+## Composition profile
+
+Apply `assets/composition-profile.yaml` as a coordinate system, not as a mood cue. The export ratio is known, so placement is computable: record normalized `(fx, fy)` frame coordinates, then derive pixels per export surface. Never carry pixel x/y values across 9:16, 1:1, and 16:9.
+
+- Choose **one** composition system per frame: thirds for open asymmetric text+visual frames, phi grid for tighter poster/product frames, optical center for single-subject/end/loop frames, golden triangle for diagonal motion or handoffs. Do not mix grids in one frame unless the tension is intentional and recorded.
+- Every frame has one primary focal element. Balance it with one secondary element diagonally opposite in wide/square, or lower in the stack in vertical. Mirror horizontally when motion direction, continuity, or RTL reading requires it; keep the vertical anchors.
+- Use the profile's named anchors and spacing tokens. `phi_*` lines sit at 38.2%/61.8%, `thirds_*` at 33.3%/66.7%, and `optical` at `(0.5, 0.46)`; spacing uses the short-side `u` scale (`inline` 2u, `related` 3u, `block` 5u, `separate` 8u, `section` 13u). Raw `u(n)` values need a geometric reason.
+- Platform versions are complete only when each row names the composition recipe, critical-copy box, and safe-zone behavior. Important copy, logos, CTA, and product UI are clamped by their full rectangle, not just their center point. Vertical-social critical copy uses the conservative text inset.
+- Scene directions carry `composition` plus `layout_coordinates` (`role`, `fx`, `fy`) for primary, secondary, support, text, and handoff shapes. Intentional grid breaks are allowed only for a named effect and are appended as memory decisions with the reason.
+
 ## Produce
 
-- **Direction spec** — `{orchestration_dir}/specs/{key|project-slug}.video.md`: the directing chain, platform matrix, continuity risks, delegate handoff, and links to `BRIEF.md`, `LOOK.md`, `shotlist.md`, and `review_log.md` when those exist.
+- **Direction spec** — `{orchestration_dir}/specs/{key|project-slug}.video.md`: the directing chain, platform matrix, ratio-aware layout plan (composition system, recipe, normalized coordinates, spacing tokens, safe-box constraints), continuity risks, delegate handoff, and links to `BRIEF.md`, `LOOK.md`, `shotlist.md`, and `review_log.md` when those exist.
 - **Project handoff** — invoke `vid-claude-motion-director` for production. Its shot-list, stills, and critique gates remain authoritative; do not re-implement them.
 - **Memory update** — record what was locked, what changed, artifact paths, export versions, and unresolved questions before reporting done.
 

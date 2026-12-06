@@ -12,14 +12,14 @@ case study. Every person, meeting and number is example data.
 ## Run it
 
 ```bash
-bash <skill>/scripts/new-project.sh actova-film
+uv run <skill>/scripts/new_project.py actova-film
 cp -R examples/actova/{src,docs,project.json,fonts.css} actova-film/
 cd actova-film
 # fonts (OFL): npm i @fontsource/inter @fontsource/instrument-serif, copy the latin woff2 files
 #   (inter 400-800 normal, instrument-serif 400 italic) into assets/fonts/
 # audio: put a track in assets/audio/music.mp3 and effects (pop, click, whoosh, ding) in
 #   assets/audio/sfx/, then analyze.py --drop-at-beat tasks:4 and kit.py (see references/sound.md)
-bash <skill>/scripts/render-all.sh draft
+uv run <skill>/scripts/render_all.py draft
 ```
 
 ## What the run caught (and the skill learned)

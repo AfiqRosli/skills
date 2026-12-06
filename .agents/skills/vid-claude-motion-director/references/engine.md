@@ -11,6 +11,7 @@ my-film/
   project.json      fps, bpm, beatOffset, formats (first = primary), scenes [{id, beats}],
                     music; duration is computed from the scenes
   src/motion.js     motion toolkit (springs, beats, camera) — see references/motion.md
+  src/layout.js     ratio-aware composition foundation — see references/layout.md
   src/film.js       builds the film from project.json scenes; the scene API is documented at its top
   src/scenes/       one file per scene (NN-id.js), shared by every format
   src/style.css     brand tokens (:root) and base styles
@@ -26,17 +27,19 @@ my-film/
 
 ## Scripts
 
+Python scripts run through uv (`uv run <skill>/scripts/<name>.py`) — PEP 723 metadata resolves their own dependencies; `shells.mjs` runs through node.
+
 | Script | Run from | Does |
 |---|---|---|
-| `scripts/new-project.sh <name>` | anywhere | HyperFrames init + local GSAP + Motion Director template |
-| `scripts/doctor.sh` | project root | environment and project checks |
-| `scripts/smoke-test.sh` | project root | proves check + determinism before real work; writes `out/smoke.png` |
+| `scripts/new_project.py <name>` | anywhere | HyperFrames init + local GSAP + Motion Director template |
+| `scripts/doctor.py` | project root | environment and project checks |
+| `scripts/smoke_test.py` | project root | proves check + determinism before real work; writes `out/smoke.png` |
 | `scripts/shells.mjs [format] [--solo id]` | project root | writes index.html for a format (default: primary), optionally one scene alone |
-| `scripts/clip.sh <id> [quality] [format]` | project root | renders one scene as its own clip with its slice of sound |
-| `scripts/render-all.sh [draft\|looks\|delivery]` | project root | check + render every format to `out/<format>.mp4` |
+| `scripts/clip.py <id> [quality] [format]` | project root | renders one scene as its own clip with its slice of sound |
+| `scripts/render_all.py [draft\|looks\|delivery]` | project root | check + render every format to `out/<format>.mp4` |
 | `scripts/audio/*` | project root | measure music and effects, mix, attach, verify (see `references/sound.md`) |
 | `scripts/review/*` | project root | stills preview, review sheets, pop scan (see `prompts/critique.md`) |
-| `scripts/blur-render.sh <out.mp4> [4\|8] [quality]` | project root | renders the current `index.html` with motion blur |
+| `scripts/blur_render.py <out.mp4> [4\|8] [quality]` | project root | renders the current `index.html` with motion blur |
 
 Use `draft` while iterating, `delivery` only for the final render.
 
@@ -63,15 +66,19 @@ Use `draft` while iterating, `delivery` only for the final render.
    check counts text clipped by a growing card as visible and fails its contrast.
 13. **Two labels that swap in one grid cell** need `grid-template-columns: minmax(0, 1fr)` on the
    container, or the wider hidden label pushes the visible one off-centre.
-14. **Run `npx hyperframes check` before every render.** It covers lint, runtime errors, layout, motion and contrast. `render-all.sh` runs it for every format.
+14. **Run `npx hyperframes check` before every render.** It covers lint, runtime errors, layout, motion and contrast. `render_all.py` runs it for every format.
 
 ## Layout across formats (reframe, don't crop)
 
-Each scene gets a layout object `s.L` and two size helpers:
+`src/layout.js` builds the layout object `s.L` from the export size. It provides:
 
-- `s.u(n)`: n% of the short side. Use for shapes, spacing, strokes.
-- `s.w(n)`: n% of the width. Use for lines of text, so they never wrap unexpectedly.
-- `s.L.wide`, `s.L.portrait`, `s.L.name` (`vertical` / `square` / `wide`) to change composition per format.
+- named composition anchors (`thirds_*`, `phi_*`, `optical`, `tri_*`), exposed through `s.anchor()`;
+- composition recipes (`hero_split`, `vertical_stack`, `centerpiece`, `end_card`, `diagonal_handoff`), exposed through `s.recipe()`;
+- ratio and platform safe boxes plus `s.fit()`, which clamps the full element rectangle rather than only its center;
+- `L.space`, a Fibonacci/phi-like short-side spacing scale;
+- the legacy helpers `s.u(n)` for short-side shape/spacing sizes and `s.w(n)` for width-scaled text.
+
+Use `references/layout.md` before placing elements. The durable contract is normalized `(fx, fy)` plus role/anchor names; pixels are derived per format. Never reuse pixel x/y values across vertical, square, and wide.
 
 Lessons from testing:
 - Sizing a title by the short side made it wrap in vertical, and in square once side margins

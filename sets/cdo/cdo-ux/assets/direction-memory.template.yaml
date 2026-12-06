@@ -1,6 +1,6 @@
 # Project video-direction memory — copy through scripts/direction_memory.py init.
 # One file per video project at {orchestration_dir}/direction-memory/{project-slug}.yaml.
-schema_version: 2
+schema_version: 3
 project:
   slug: ""
   title: ""
@@ -14,6 +14,7 @@ artifacts:
   shotlist: ""
   review_log: ""
   direction_spec: ""
+  layout_plan: ""
   exports_index: ""
 
 # Locked choices future runs must follow unless the Operator overrides them.
@@ -31,11 +32,14 @@ locked_direction:
     words_avoid: []
 
 # One row per output surface: platform, aspect, duration, hook_frame,
-# safe_zones, captions, cta_timing, sound_off_legibility.
+# safe_zones, captions, cta_timing, sound_off_legibility,
+# composition_recipe, critical_copy_box.
 platform_matrix: []
 
 # One row per meaningful scene: id, purpose, emotional_turn, subject_action,
-# blocking, framing, camera_movement, lighting_intent, continuity_risks.
+# blocking, framing, composition {system, recipe, primary_anchor,
+# secondary_anchor, negative_space}, layout_coordinates [{role, fx, fy}],
+# camera_movement, lighting_intent, continuity_risks.
 scene_directions: []
 
 # One row per delivered export version: key, platform, aspect, duration, path,

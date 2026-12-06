@@ -63,6 +63,7 @@ capabilities:
     produces: video direction spec + direction-memory entry + motion-director handoff
     memory: "{orchestration_dir}/direction-memory/{project-slug}.yaml"
     policy-map: assets/direction-map.yaml  # setup rewrites this to a resolvable project path
+    composition-profile: assets/composition-profile.yaml  # ratio-aware spatial contract
     delegates-when-installed:
       - vid-claude-motion-director             # guided HyperFrames direction/render pipeline
 

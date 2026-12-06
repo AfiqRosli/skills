@@ -55,6 +55,15 @@
       "skills": [
         "project-greenfield-scaffold"
       ]
+    },
+    "vid": {
+      "package": "skills",
+      "version": "0.11.0",
+      "source": "github:AfiqRosli/skills",
+      "installedAt": "2026-12-06T10:40:27.045Z",
+      "skills": [
+        "vid-claude-motion-director"
+      ]
     }
   }
 }

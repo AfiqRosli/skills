@@ -51,11 +51,3 @@ repos:
   git_pull: true
   skills_paths:
   - .agents/skills
-- name: abdullatif06/claude-motion-director
-  url: https://github.com/abdullatif06/claude-motion-director.git
-  path: '{skills_repo_root}/abdullatif06/claude-motion-director'
-  prefix: vid
-  layout: flat
-  git_pull: true
-  skills_paths:
-  - .

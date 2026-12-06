@@ -34,7 +34,7 @@ Everything goes in `./assets`. List what you found before animating.
 
 1. Get 3 reference films the user would be jealous of (whatships.com catalogues launch
    films; competitors' launch videos work well).
-2. Study each: `bash scripts/review/ref-frames.sh assets/refs/<file>.mp4` extracts frames,
+2. Study each: `uv run scripts/review/ref_frames.py assets/refs/<file>.mp4` extracts frames,
    a contact sheet and the cut points. Look at them.
 3. Write `docs/style_guide.md` (what the references share: palette, type, shot lengths,
    transitions, camera, texture, how text enters and exits) and fill in `docs/LOOK.md`
@@ -57,10 +57,15 @@ Write `docs/shotlist.md` from `templates/shotlist.md`, on the beat grid:
   real product doing the job), **morph** (one shape carrying the story), **proof** (the
   number people pause on, landing on the drop), **end card** (logo + call to action,
   folding back into frame one so it loops). Adapt it; don't force it.
-- Every scene: id, length in beats, beat-by-beat action, on-screen text, sound cues, and
-  its handoff shape (its last frame = the next scene's first frame).
+- Every scene: id, length in beats, beat-by-beat action, on-screen text, sound cues,
+  composition system/recipe and anchor movement (`references/layout.md`), and its
+  handoff shape (its last frame = the next scene's first frame).
 - Put the scene ids and beats into `project.json` `"scenes"`.
-- **Gate:** show the shot list and wait for approval.
+- **Gate:** show the shot list and wait for approval. In a headless or pipeline run there is
+  no waiting: the gate is satisfied by an approval artifact (a confirmed card row, a
+  direction-memory decision, or a direction spec naming the shot list as approved). Without
+  one, stop here and return `{"status": "blocked", "reason": "shot_list_approval_required",
+  "shotlist": "docs/shotlist.md"}` — never improvise an approval, never stall the pipeline.
 
 ## 6. Build: scenes as clips, then one film
 
@@ -68,13 +73,14 @@ Build each scene as its own clip before joining them. When a 30-second film come
 wrong you can't tell which part broke; when one scene is its own clip, you can.
 
 1. One file per scene in `src/scenes/NN-id.js`, registered with `MS.scene("id", (s) => {...})`.
-   The scene API is documented at the top of `src/film.js`.
-2. Render a scene alone: `bash scripts/clip.sh <id>` → `out/clips/<id>.final.mp4`, with its
+   The scene API is documented at the top of `src/film.js`; composition uses the anchors,
+   recipes, spacing tokens, and safe-box fitting in `references/layout.md`.
+2. Render a scene alone: `uv run scripts/clip.py <id>` → `out/clips/<id>.final.mp4`, with its
    slice of the music and effects. Review it (stills, sheets, pop scan) until it passes.
 3. Scenes can be built in parallel (separate sessions or subagents), because each one only
    touches its own file. Write `docs/ANIMATION_GUIDE.md` first (the LOOK plus shared helpers)
    so every scene is coded the same way.
-4. **Join:** once every clip passes, render the whole film (`render-all.sh`). Check every
+4. **Join:** once every clip passes, render the whole film (`render_all.py`). Check every
    handoff with stills on each boundary: the last beat of scene N and beat 0 of scene N+1
    must look identical.
 5. Trim scenes by whole beats if needed; never stretch time.
@@ -88,8 +94,8 @@ The single habit that separates good films from "it's a bit mid": look at your o
 
 | Tool | When | Catches |
 |---|---|---|
-| `scripts/review/stills.sh [beats]` | before every full render | layout, text size, clipping, off-frame elements |
-| `scripts/review/sheets.sh <video> [times]` | after every render | pacing (contact), phone readability (phone), thumbnail (first), fast-move glitches (strip-*) |
+| `scripts/review/stills.py [beats]` | before every full render | layout, text size, clipping, off-frame elements |
+| `scripts/review/sheets.py <video> [times]` | after every render | pacing (contact), phone readability (phone), thumbnail (first), fast-move glitches (strip-*) |
 | `scripts/review/popscan.py <video> [--loop]` | after every render | single-frame pops, loop seam |
 | `scripts/audio/verify.py <video> [--solo id]` | after every render with cues | effects off their beat |
 
@@ -106,7 +112,7 @@ result the user wants ("it should look busy"), and say so if it doesn't. Every c
 
 ## 8. Final render
 
-`bash scripts/render-all.sh delivery` checks and renders every format from the same
+`uv run scripts/render_all.py delivery` checks and renders every format from the same
 timeline, mixes the sound, attaches it and verifies sync. For fast motion, re-render the
 final with motion blur (`references/motion.md`). Each format is reframed by its own
 layout, never cropped: check each format's contact sheet.

@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.1.0-house (2026-12-06)
+
+Quality fix pass against the BMad prompt-quality canon, after the vendored analysis
+(.analysis/2026-12-06-1728). Scan findings dropped 231 -> 12, the remainder being
+scanner heuristics misapplied to pipeline executors (accepted, documented).
+
+- SKILL.md conforms to the BMad shape: ## Overview, ## On Activation, canonical
+  Resolution rules, frontmatter description in the two-part quoted-trigger format
+- Headless/pipeline contract documented: the shot-list gate is satisfied by an approval
+  artifact (card row, memory decision, direction spec); blocked runs return machine-readable
+  JSON instead of stalling — mirrors the cdo-ux contract that delegates production here
+- All bash tooling ported to native Python (script-standards): doctor, clip, render_all,
+  blur_render, new_project, smoke_test, review/stills, review/sheets, review/ref_frames,
+  audio/mux. No git-bash dependency anywhere; npx version pins centralized in scripts/hf.py;
+  Windows batch-shim execution handled in one place
+- PEP 723 metadata on every Python script — requirements.txt eliminated; uv run resolves
+  numpy/scipy/matplotlib per script. argparse --help on kit/mix/verify/popscan (upstream
+  parsed sys.argv raw and crashed on --help)
+- Failure-safety contracts made explicit and tested: clip.py/render_all.py always restore
+  the project's primary format even when a render fails halfway
+- Tests: scripts/tests/ — 24 unittest cases plus node integration tests for shells.mjs
+  (duration write-back, format substitution, solo mode, unknown-format failure)
+- review/stills.py uses an ffmpeg concat list instead of a glob pattern (glob support is
+  inconsistent across platforms)
+- references/layout.md: recipes documented as per-format (centerpiece vertical variant)
+- README/CONTRIBUTING moved to docs/ (LICENSE + CHANGELOG stay at root); upstream readme
+  carries a provenance note
+
+## 1.0.0-house (2026-12-06)
+
+Vendored into the house skills repo (`sets/vid/`) from the MIT-licensed
+`abdullatif06/claude-motion-director` @ 07c162e — upstream copyright and license
+retained in LICENSE. House changes since the fork point:
+
+- Ratio-aware composition foundation (`src/layout.js` + `references/layout.md`):
+  normalized fx/fy coordinates, named anchors for thirds / phi-grid / optical-center /
+  golden-triangle systems, per-format composition recipes, Fibonacci spacing scale in
+  short-side units, ratio safe insets plus conservative vertical-social text box,
+  `fit()` clamping of measured element rectangles into safe boxes
+- Scene API carries `s.recipe()` / `s.anchor()` / `s.fit()`; demo scenes and shotlist
+  template are written against recipes instead of one-off coordinates
+- Critique prompt and house rules score composition against the layout system
+- Mirrors the cdo-ux composition profile (`sets/cdo/cdo-ux/assets/composition-profile.yaml`)
+
 ## 0.1.0 (2026-09-29)
 
 First release.

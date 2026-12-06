@@ -2,8 +2,10 @@
 // tab (leading edge stiffer than trailing, so it stretches), under a log-space camera
 // push, then collapses back into the dot. Last frame = first frame of the film: it loops.
 MS.scene("tabs", (s) => {
-  const { L, u, w } = s;
-  const cx = L.W / 2, cy = L.H / 2;
+  const { L, w } = s;
+  const r = s.recipe ? s.recipe("centerpiece") : { primary: { x: L.W / 2, y: L.H / 2 } };
+  const cx = r.primary.x, cy = r.primary.y;
+  const gap = L.space ? L.space.inline : L.u * 2;
   const h = L.u * 1.2;                                  // same dot as the intro's line
   const tabW = L.wide ? L.W * 0.14 : L.W * 0.26;        // fixed width: no text measuring
   const rowL = cx - 1.5 * tabW;
@@ -17,7 +19,7 @@ MS.scene("tabs", (s) => {
   const row = s.$(".tabrow");
   const line = s.$(".line");
 
-  Object.assign(row.style, { left: rowL + "px", bottom: `calc(50% + ${u(2)})` });
+  Object.assign(row.style, { left: rowL + "px", bottom: `${L.H - cy + gap}px` });
   s.$$(".tab").forEach((el) => Object.assign(el.style, { width: tabW + "px", fontSize: w(L.wide ? 2.6 : 4.6) }));
   Object.assign(line.style, { top: cy - h / 2 + "px", height: h + "px" });
 

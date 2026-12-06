@@ -1,12 +1,13 @@
 {
   "name": "skills",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
-  "description": "House skill modules — installable sets (cdo, srm, scaffold) that drop into .agents/skills of any project.",
+  "description": "House skill modules \u2014 installable sets (cdo, srm, scaffold) that drop into .agents/skills of any project.",
   "bin": {
     "cdo": "bin/cdo.js",
     "srm": "bin/srm.js",
-    "scaffold": "bin/scaffold.js"
+    "scaffold": "bin/scaffold.js",
+    "vid": "bin/vid.js"
   },
   "engines": {
     "node": ">=18"

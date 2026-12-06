@@ -25,8 +25,9 @@ def hf_cmd(*args):
     return ["npx", "--yes", f"hyperframes@{HF_VERSION}", *[str(a) for a in args]]
 
 
-def run(cmd, check=True, capture=False):
-    """Run a command list. On Windows, batch shims (.cmd/.bat) need the cmd shell."""
+def run(cmd, check=True, capture=False, stdout=None, stderr=None):
+    """Run a command list. On Windows, batch shims (.cmd/.bat) need the cmd shell.
+    stdout/stderr may be redirected by executor machine-result modes."""
     args = [str(c) for c in cmd]
     shell = False
     if os.name == "nt":
@@ -35,6 +36,11 @@ def run(cmd, check=True, capture=False):
     kw = {"check": check, "shell": shell}
     if capture:
         kw.update(capture_output=True, text=True)
+    else:
+        if stdout is not None:
+            kw["stdout"] = stdout
+        if stderr is not None:
+            kw["stderr"] = stderr
     return subprocess.run(args, **kw)
 
 
@@ -61,9 +67,9 @@ def sibling(script, *args):
     return ["uv", "run", str(SKILL_DIR / "scripts" / script), *[str(a) for a in args]]
 
 
-def shells(*args):
+def shells(*args, stdout=None):
     """Regenerate index.html from project.json for a format (and optional --solo scene)."""
-    run(["node", str(SKILL_DIR / "scripts" / "shells.mjs"), *[str(a) for a in args]])
+    run(["node", str(SKILL_DIR / "scripts" / "shells.mjs"), *[str(a) for a in args]], stdout=stdout)
 
 
 def ffprobe(entry, video, stream=None):

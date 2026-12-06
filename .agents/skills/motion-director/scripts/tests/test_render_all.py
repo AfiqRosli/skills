@@ -41,6 +41,11 @@ class TestRenderAll(unittest.TestCase):
         self.assertEqual(calls[-1], ("vertical",))
         self.assertNotIn(("wide",), calls[1:], "render exploded before wide was reached, or restore order wrong")
 
+    def test_verify_failure_is_not_swallowed(self):
+        source = (SCRIPTS / "render_all.py").read_text(encoding="utf-8")
+        verify_line = next(line for line in source.splitlines() if "audio/verify.py" in line)
+        self.assertNotIn("check=False", verify_line)
+
 
 if __name__ == "__main__":
     unittest.main()

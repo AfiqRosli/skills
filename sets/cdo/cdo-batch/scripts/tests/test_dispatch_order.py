@@ -82,6 +82,12 @@ class TestDispatchOrder(unittest.TestCase):
             _, data = run_order(
                 orch, root, "--instruction", "dispatch S1", "--keys", "S1")
             path = data["order"]["path"]
+            proc, refused = run_order(orch, root, "--complete", path)
+            self.assertEqual(proc.returncode, 1, refused)
+            self.assertIn("terminal ledger state", refused["errors"][0])
+            ledger = orch / "flow-ledger.yaml"
+            ledger.write_text(ledger.read_text(encoding="utf-8").replace(
+                "stories: {}", "stories:" + chr(10) + "  S1:" + chr(10) + "    status: shipped"), encoding="utf-8")
             proc, done = run_order(orch, root, "--complete", path)
             self.assertEqual(proc.returncode, 0, done)
             self.assertEqual(done["status"], "completed")

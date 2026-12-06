@@ -44,7 +44,10 @@ platform_matrix: []
 scene_directions: []
 
 # One row per delivered export version: key, platform, aspect, duration, path,
-# status, date, notes. The key is the stable version handle for future upserts.
+# status, date, notes, editorial_review. The key is the stable version handle for
+# future upserts. When the confirmed card mode is editorial_review: required,
+# final/approved/ready rows are accepted only after artifacts.review_log is linked
+# or this row carries explicit editorial_review metadata.
 exports: []
 
 # Append-only project memory. Decision rows carry date, decision, reason, source.

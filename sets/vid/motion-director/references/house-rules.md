@@ -1,8 +1,15 @@
 # House rules
 
-These apply to every film made with Motion Director. When a brief contradicts a rule,
-follow the brief, and say so in the delivery note. When LOOK.md contradicts a rule,
-LOOK.md wins for style; these rules still win for truth and the render contract.
+These apply to every film made with Motion Director. Precedence is explicit:
+
+| Layer | Wins over | Never overrides |
+|---|---|---|
+| Truth (§1) and render contract (§2) | everything | nothing |
+| Explicit brief | look, pacing, banned looks, sound taste | truth, render contract |
+| LOOK.md | default style in §3 | truth, render contract, explicit brief |
+| These defaults | generic model taste | brief/LOOK where those layers speak |
+
+When an allowed contradiction is used, say so in the delivery note.
 
 ## 1. Truth (never broken)
 
@@ -75,5 +82,5 @@ These are the tells of generic AI video. Never use them unless the brief asks:
 ## 7. Before you show anything
 
 - Stills before renders. Review sheets and pop scan after every render.
-- Critique loop until every score is 8+ (`prompts/critique.md`).
+- Critique loop until machine checks pass and every independent critique score is 8+ (`prompts/critique.md`); three rounds is only the default planning budget.
 - End every delivery with **What I'd still change**.

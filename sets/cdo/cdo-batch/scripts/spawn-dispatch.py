@@ -9,7 +9,9 @@ Dispatch requires an explicit frozen dispatch-order artifact created by
 `dispatch-order.py`; confirmed alignment is only pool eligibility and never
 authorizes execution. Dispatch is LINEAR — one worker session (`w-drain-{ts}`)
 runs the order's frozen keys, key by key, on a single branch (the ship lane,
-`preview` by default). The session does not absorb later confirmations;
+`preview` by default). Only one drain may be live org-wide; parallel dependency
+groups are deliberately refused because ledger/lane state is shared. The session
+does not absorb later confirmations;
 after the frozen queue it performs owed review mop-ups, then exits clean —
 alignment drafting is explicit-command only and knowledge extraction is
 manual-only, never drain work.
@@ -74,6 +76,8 @@ from datetime import datetime, timezone
 import yaml
 from pathlib import Path
 
+from orderlifecycle import coverage as order_coverage
+
 PROMPTS_DIR = Path(__file__).parent.parent / "references" / "prompts"
 
 
@@ -102,7 +106,7 @@ LOCAL_LOCK_NOTE = _load_prompt("local-lock-note")
 
 LOCAL_CONTINUATION = _load_prompt("local-continuation")
 
-CLOUD_CONTINUATION = LOCAL_CONTINUATION
+CLOUD_CONTINUATION = _load_prompt("cloud-continuation")
 
 CLOUD_ENV_NOTE = _load_prompt("cloud-env-note")
 
@@ -341,10 +345,10 @@ DRAIN_LOCK_TTL_MINUTES = 24 * 60  # mirrors ready-set.py GROUP_LOCK_TTL_MINUTES
 def fresh_drain_lock(orch: Path):
     """ALL live g-* drain locks — the per-key-set drain guard. Fresh =
     younger than the 24h TTL; older markers are stale work for the janitor.
-    13-45 makes the guard intersection-based: parallel group drains with
-    DISJOINT key sets are the deterministic spawn plan, only overlapping
-    keys refuse — so EVERY fresh lock must be examined, not just the first
-    (two locks coexist by design under parallel groups)."""
+    Dispatch is globally serial: ANY fresh non-terminal drain lock means a
+    drain owns the lane/ledger right now, regardless of key overlap. Every
+    fresh lock is examined so the error can name the holder; the continuation
+    path is the single controlled exception."""
     locks_dir = orch / "locks"
     if not locks_dir.is_dir():
         return []
@@ -428,6 +432,17 @@ def resolve_order_path(orch: Path, value: str) -> Path:
     return (orch / "dispatch-orders" / value).resolve()
 
 
+def clone_relative(root: Path, path: Path | None):
+    """Render a host path the way a fresh cloud clone can resolve it."""
+    if path is None:
+        return ""
+    try:
+        rel = Path(path).resolve().relative_to(Path(root).resolve())
+    except (ValueError, OSError):
+        return None
+    return rel.as_posix() or "."
+
+
 def load_dispatch_order(orch: Path, value: str):
     """Read and validate the explicit frozen authorization artifact."""
     path = resolve_order_path(orch, value)
@@ -490,10 +505,21 @@ def main():
             emit({"errors": [f"dispatch order {order_doc.get('id')} is already active; "
                              "reuse is allowed only for the drain continuation path"]},
                  1, args.output)
-        if passed_keys:
-            if args.continuation and set(passed_keys).issubset(set(order_keys)):
-                keys = passed_keys
-            elif passed_keys == order_keys:
+        if args.continuation:
+            remainder = order_coverage(orch, order_keys)["unfinished"]
+            if not remainder:
+                emit({"errors": [f"dispatch order {order_doc.get('id')} has no unfinished "
+                                 "keys — complete it rather than continuing"]},
+                     1, args.output)
+            if passed_keys and passed_keys != remainder:
+                emit({"errors": ["continuation keys must be the exact unfinished remainder "
+                                 "of the frozen order, in order",
+                                 f"unfinished remainder: {', '.join(remainder)}",
+                                 f"passed keys: {', '.join(passed_keys)}"]},
+                     1, args.output)
+            keys = remainder
+        elif passed_keys:
+            if passed_keys == order_keys:
                 keys = order_keys
             else:
                 emit({"errors": ["passed keys do not match the frozen dispatch order",
@@ -534,21 +560,21 @@ def main():
                          "auto-spawned; run the leg inline or by hand"]},
              1, args.output)
 
-    # one drain per key-set — a fresh g-* lock whose keys OVERLAP this spawn's
-    # keys means a drain already owns them; disjoint groups spawn in parallel
-    # (13-45 deterministic spawn plan). Stale markers are the janitor's.
+    # globally serial dispatch — ANY fresh g-* lock means a drain owns the
+    # shared lane/ledger; key disjointness is not sufficient isolation.
+    # --continuation is the controlled handoff exception. Stale markers are the janitor's.
     if kind == "dispatch" and not args.force and not args.continuation             and not args.dry_run:
-        overlaps = []
+        holders = []
         for held in fresh_drain_lock(orch):
-            hit = sorted(held["keys"] & set(keys))
-            if hit:
-                overlaps.append(f"{held['path'].name} ({held['age_minutes']:.0f}m "
-                                f"old, held by {held['session']}) holds: "
-                                f"{', '.join(hit)}")
-        if overlaps:
+            held_keys = sorted(held["keys"])
+            holders.append(f"{held['path'].name} ({held['age_minutes']:.0f}m "
+                           f"old, held by {held['session']}) holds: "
+                           f"{', '.join(held_keys) or 'no keys recorded'}")
+        if holders:
             emit({"errors": [
-                "drain lock conflict — the org runs ONE drain per key-set; "
-                "--force overrides"] + overlaps}, 1, args.output)
+                "drain lock conflict — dispatch is globally serial and a live "
+                "drain already owns the lane; --force overrides"] + holders},
+                 1, args.output)
 
     drain_id = f"g-{key.lower()}-{ts}"
     drain = kind == "dispatch" and (use_cloud or len(keys) > 1)
@@ -667,13 +693,23 @@ def main():
         if kind == "dispatch" and drain:
             story_budget = args.story_budget or int(config_scalar(
                 root, "drain_story_budget", "4") or "4")
+            prompt_orch, prompt_root, prompt_order = str(orch), str(root), str(order_path or "")
+            if use_cloud:
+                prompt_orch = clone_relative(root, orch)
+                prompt_order = clone_relative(root, order_path) if order_path else ""
+                prompt_root = "."
+                if not prompt_orch or not prompt_order:
+                    emit({"errors": ["cloud dispatch requires the orchestration directory "
+                                     "and dispatch order to live inside the project clone; "
+                                     "cloud continuation is unsupported for host-external paths"]},
+                         1, args.output)
             prompt_text = args.prompt or drain_prompt(
                 use_cloud, worktree=use_worktree,
                 keys_csv=", ".join(keys), session=session_name,
-                drain_id=drain_id, orch=orch, lane=lane, operator=operator,
-                project_root=root, story_budget=story_budget,
+                drain_id=drain_id, orch=prompt_orch, lane=lane, operator=operator,
+                project_root=prompt_root, story_budget=story_budget,
                 order_id=(order_doc or {}).get("id", ""),
-                order_path=str(order_path or ""),
+                order_path=prompt_order,
                 work_dir=work_dir or "")
         else:
             prompt_text = args.prompt or TEMPLATES[kind].format(

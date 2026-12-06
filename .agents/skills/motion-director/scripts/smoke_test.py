@@ -27,54 +27,99 @@ def frame_hash(video, at, out):
     return hashlib.md5(Path(out).read_bytes()).hexdigest()
 
 
+def machine_result(check_rows, artifacts):
+    failed = [row["label"] for row in check_rows if not row["ok"]]
+    return {"status": "failed" if failed else "ok", "command": "smoke_test",
+            "artifacts": artifacts if not failed else [],
+            "checks": check_rows,
+            "errors": failed,
+            "fix": "inspect stderr and fix the failed pipeline prerequisite checks" if failed else ""}
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--json", action="store_true",
+                    help="emit one final machine-result object on stdout; progress goes to stderr")
+    args = ap.parse_args()
+    progress = sys.stderr if args.json else sys.stdout
     smoke = Path("out/.smoke")
     smoke.mkdir(parents=True, exist_ok=True)
-    passed = True
+    check_rows = []
 
-    print("== 1/3 HyperFrames check")
-    if run(hf_cmd("check"), check=False, capture=True).returncode == 0:
-        print("  ✓ check passed")
-    else:
-        print("  ✗ check failed (run: npx hyperframes check)")
-        passed = False
+    print("== 1/3 HyperFrames check", file=progress)
+    check_ok = run(hf_cmd("check"), check=False, capture=True).returncode == 0
+    check_rows.append({"label": "hyperframes-check", "ok": check_ok,
+                       "fix": "run npx hyperframes check" if not check_ok else ""})
+    print("  ✓ check passed" if check_ok else "  ✗ check failed (run: npx hyperframes check)",
+          file=progress)
 
-    print("== 2/3 Determinism (render twice, compare the middle frame)")
-    dur = project()["duration"]
-    mid = dur / 2
-    hashes = []
-    for i in (1, 2):
-        run(hf_cmd("render", "-q", "draft", "-o", str(smoke / f"run{i}.mp4")), capture=True)
-        hashes.append(frame_hash(smoke / f"run{i}.mp4", mid, smoke / f"frame{i}.raw"))
-    if hashes[0] == hashes[1]:
-        print(f"  ✓ frame at {mid:.3f}s identical across renders")
-    else:
-        print(f"  ✗ frame at {mid:.3f}s differs between renders: something depends on time, randomness or the network")
-        passed = False
-
-    last = max(0, dur - 0.05)
-    for t in (0, mid, last):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(smoke / "run1.mp4"),
-                        "-frames:v", "1", "-vf", "scale=-1:360", str(smoke / f"f_{t}.png")], check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y",
-                    "-i", str(smoke / "f_0.png"), "-i", str(smoke / f"f_{mid}.png"), "-i", str(smoke / f"f_{last}.png"),
-                    "-filter_complex", "hstack=inputs=3", "out/smoke.png"], check=True)
-    print("  first / middle / last frames: out/smoke.png")
-
-    print("== 3/3 Sound sync (test beep at 1.0s)")
+    print("== 2/3 Determinism (render twice, compare the middle frame)", file=progress)
+    determinism_ok = False
+    determinism_fix = ""
     try:
-        sound_sync_ok(dur)
-        print("  ✓ sound lands on time")
+        dur = project()["duration"]
+        mid = dur / 2
+        hashes = []
+        for i in (1, 2):
+            run(hf_cmd("render", "-q", "draft", "-o", str(smoke / f"run{i}.mp4")), capture=True)
+            hashes.append(frame_hash(smoke / f"run{i}.mp4", mid, smoke / f"frame{i}.raw"))
+        determinism_ok = hashes[0] == hashes[1]
+        if not determinism_ok:
+            determinism_fix = f"frame at {mid:.3f}s differs between renders: something depends on time, randomness or the network"
     except Exception as e:
-        print(f"  ✗ sound sync failed ({e})")
-        passed = False
+        determinism_fix = f"determinism render/check failed: {e}"
+        try:
+            dur = project().get("duration", 0) if Path("project.json").is_file() else 0
+        except Exception:
+            dur = 0
+        mid = dur / 2
+    check_rows.append({"label": "determinism", "ok": determinism_ok, "fix": determinism_fix})
+    if determinism_ok:
+        print(f"  ✓ frame at {mid:.3f}s identical across renders", file=progress)
+    else:
+        print(f"  ✗ {determinism_fix}", file=progress)
 
-    print("Smoke test passed." if passed else "Smoke test failed.")
-    return 0 if passed else 1
+    artifacts = []
+    if determinism_ok:
+        last = max(0, dur - 0.05)
+        try:
+            for t in (0, mid, last):
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(smoke / "run1.mp4"),
+                                "-frames:v", "1", "-vf", "scale=-1:360", str(smoke / f"f_{t}.png")], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y",
+                            "-i", str(smoke / "f_0.png"), "-i", str(smoke / f"f_{mid}.png"), "-i", str(smoke / f"f_{last}.png"),
+                            "-filter_complex", "hstack=inputs=3", "out/smoke.png"], check=True)
+            artifacts.append("out/smoke.png")
+            print("  first / middle / last frames: out/smoke.png", file=progress)
+        except Exception as e:
+            check_rows.append({"label": "smoke-contact-image", "ok": False, "fix": str(e)})
+            print(f"  ✗ smoke image extraction failed ({e})", file=progress)
+
+    print("== 3/3 Sound sync (test beep at 1.0s)", file=progress)
+    sound_ok = False
+    sound_fix = ""
+    if determinism_ok:
+        try:
+            sound_sync_ok(dur, progress)
+            sound_ok = True
+            print("  ✓ sound lands on time", file=progress)
+        except Exception as e:
+            sound_fix = f"sound sync failed ({e})"
+            print(f"  ✗ {sound_fix}", file=progress)
+    else:
+        sound_fix = "skipped because determinism render did not produce the input video"
+        print(f"  ✗ {sound_fix}", file=progress)
+    check_rows.append({"label": "sound-sync", "ok": sound_ok, "fix": sound_fix})
+
+    result = machine_result(check_rows, artifacts)
+    if args.json:
+        print(json.dumps(result))
+    else:
+        print("Smoke test passed." if result["status"] == "ok" else "Smoke test failed.")
+    return 0 if result["status"] == "ok" else 1
 
 
-def sound_sync_ok(dur):
+def sound_sync_ok(dur, progress=sys.stdout):
     """Place a beep at 1.0s in a sandbox project and verify it lands within 10 ms."""
     import numpy as np
 
@@ -108,7 +153,7 @@ def sound_sync_ok(dur):
             raise RuntimeError(res.stderr.strip() or f"step failed: {' '.join(map(str, step))}")
 
     res = in_sandbox(sibling("audio/verify.py", "out/v.final.mp4"))
-    print("  " + res.stdout.strip().replace("\n", "\n  "))
+    print("  " + res.stdout.strip().replace("\n", "\n  "), file=progress)
     if res.returncode != 0:
         raise RuntimeError("verify.py reported sync drift")
 

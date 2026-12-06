@@ -32,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-from backlogindex import iter_backlog_files, backlog_id
+from backlogindex import iter_backlog_files, backlog_id, scan_entries
 
 
 def normalized_backlog_id(value: str) -> str:
@@ -103,7 +103,7 @@ def main():
         title = Path(bid).stem.replace("-", " ").title()
         bfile.write_text(f"# {title} Backlog\n\n## Items\n\n",
                          encoding="utf-8")
-    existing_text = all_backlog_text(orch)
+    existing_entries = scan_entries(orch / "backlogs")
 
     if args.key:
         key = args.key.strip()
@@ -114,16 +114,18 @@ def main():
                 f"key {key} uses the retired S{{n}} format — new work takes "
                 "sprint keys (NN-MM-slug); see intake-shape"]}))
             sys.exit(1)
-        if re.search(rf"^- \[.\] {re.escape(key)}\b", existing_text, re.M):
+        if any(e["key"] == key for e in existing_entries):
             print(json.dumps({"errors": [
                 f"key {key} already exists in the backlog tree"]}))
             sys.exit(1)
     elif args.key_prefix:
         # next key under the prefix — digits only, no substring collisions
         n = 0
-        key_re = re.compile(rf"^- \[.\] {re.escape(args.key_prefix)}(\d+)\b", re.M)
-        for m in key_re.finditer(existing_text):
-            n = max(n, int(m.group(1)))
+        key_re = re.compile(rf"^{re.escape(args.key_prefix)}(\d+)$")
+        for entry in existing_entries:
+            m = key_re.match(entry["key"])
+            if m:
+                n = max(n, int(m.group(1)))
         key = f"{args.key_prefix}{n + 1}"
     else:
         print(json.dumps({"errors": ["--key or --key-prefix required"]}))

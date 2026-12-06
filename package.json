@@ -1,6 +1,6 @@
 {
   "name": "skills",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "House skill modules \u2014 installable sets (cdo, srm, scaffold, vid) that drop into .agents/skills of any project.",
   "bin": {

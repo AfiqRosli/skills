@@ -41,7 +41,7 @@ import yaml
 from cardlayout import (  # noqa: E402 — vendored card-layout contract
     card_frontmatter, grounding_stale, head_sha)
 from backlogindex import (  # noqa: E402
-    iter_backlog_files, normalize_declared_backlog, scan_file)
+    expand_backlog_map, iter_backlog_files, scan_file)
 
 ENTRY_RE = re.compile(r"^- \[(?P<mark>[ A?])\] (?P<key>\S+?) — (?P<title>.*)$")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -70,22 +70,7 @@ def _backlog_files(raw: str, orch: Path):
         return {}, f"--backlog-map isn't valid JSON: {e}"
     if not isinstance(data, dict):
         return {}, "--backlog-map must be a JSON object {stem: path}"
-    files = {}
-    for stem, rel in data.items():
-        p = Path(str(rel))
-        p = p if p.is_absolute() else orch / p
-        if p.is_dir():
-            # A directory mapping is a live recursive backlog root: new
-            # theme/epic files become visible without editing config.
-            for child in iter_backlog_files(p):
-                bid = normalize_declared_backlog(str(child))
-                if "backlogs" in child.parts:
-                    bid = "/".join(child.parts[child.parts.index("backlogs") + 1:])[:-3]
-                files[bid] = child
-                files.setdefault(child.stem, child)
-        else:
-            files[normalize_declared_backlog(str(stem))] = p
-    return files, None
+    return expand_backlog_map(data, orch), None
 
 
 def scan_backlogs(backlog_src, backlog_filter, story_key, limit, warnings):
@@ -134,6 +119,8 @@ def scan_backlogs(backlog_src, backlog_filter, story_key, limit, warnings):
                      "platform": item.get("platform"),
                      "format": item.get("format"),
                      "kind": item.get("kind"),
+                     "editorial_review": item.get("editorial_review"),
+                     "defaults": item.get("defaults") or {},
                      "marker": mark}
             if story_key:
                 if key != story_key:

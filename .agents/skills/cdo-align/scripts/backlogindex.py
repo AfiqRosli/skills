@@ -12,7 +12,7 @@ metadata, not part of the key syntax.
 
 Contract returned by scan_entries():
   key, title, marker, line, path, backlog, theme, epic, platform, format,
-  metadata
+  kind, editorial_review, defaults, metadata
 
 `backlog` is the path relative to the backlogs root without `.md`, using
 forward slashes (`ux/365-daily-content/365-ig-reels`). Legacy flat files
@@ -121,6 +121,7 @@ def scan_file(path: Path, backlogs_root: Path) -> list:
             continue
         title = (m.group("title") or m.group("tail") or "").strip()
         md = inline_metadata(title)
+        defaults = fm.get("defaults") if isinstance(fm.get("defaults"), dict) else {}
         display_title = "" if title.startswith("|") else title.split("|", 1)[0].strip()
         entries.append({
             "key": m.group("key"),
@@ -135,7 +136,9 @@ def scan_file(path: Path, backlogs_root: Path) -> list:
             "platform": md.get("platform") or fm.get("platform"),
             "format": md.get("format") or fm.get("format") or fm.get("surface"),
             "kind": md.get("kind"),
-            "metadata": md,
+            "editorial_review": md.get("editorial_review") or defaults.get("editorial_review"),
+            "defaults": defaults,
+            "metadata": {**defaults, **md},
         })
     return entries
 
@@ -161,6 +164,31 @@ def duplicates(backlogs_root: Path) -> dict:
     for e in scan_entries(backlogs_root):
         seen.setdefault(e["key"], []).append(e)
     return {k: v for k, v in seen.items() if len(v) > 1}
+
+
+def expand_backlog_map(data: dict, orch: Path) -> dict:
+    """Expand a cdo.backlog_map object into {backlog-id-or-stem: Path}.
+
+    Directory values are live recursive backlog roots: every story-bearing
+    markdown file beneath them enters the map under its path-derived backlog
+    id, with the unique file stem retained as a compatibility alias. This is
+    the single directory-expansion implementation used by preflight and card
+    filing; malformed JSON/type validation stays with the CLI caller.
+    """
+    files = {}
+    for stem, rel in (data or {}).items():
+        p = Path(str(rel))
+        p = p if p.is_absolute() else Path(orch) / p
+        if p.is_dir():
+            for child in iter_backlog_files(p):
+                bid = normalize_declared_backlog(str(child))
+                if "backlogs" in child.parts:
+                    bid = "/".join(child.parts[child.parts.index("backlogs") + 1:])[:-3]
+                files[bid] = child
+                files.setdefault(child.stem, child)
+        else:
+            files[normalize_declared_backlog(str(stem))] = p
+    return files
 
 
 def normalize_declared_backlog(value: str) -> str:

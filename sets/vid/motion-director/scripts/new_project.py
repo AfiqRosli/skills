@@ -71,6 +71,10 @@ def main():
         Path(d).mkdir(parents=True, exist_ok=True)
     Path("fonts.css").write_text(FONTS_CSS, encoding="utf-8")
     Path("docs/cues.json").write_text("[]\n", encoding="utf-8")
+    Path(".memlog.md").write_text(
+        "# Project memory log\n\nRecord headless assumptions, blocked states, "
+        "verification outcomes, and completion evidence here.\n",
+        encoding="utf-8")
     for template, target in [
         ("brief.md", "docs/BRIEF.md"),
         ("review_log.md", "docs/review_log.md"),

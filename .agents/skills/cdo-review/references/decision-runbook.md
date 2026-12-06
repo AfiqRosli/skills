@@ -1,0 +1,28 @@
+# Decision runbook detail
+
+Operational detail carved from SKILL.md; load only while presenting or applying the matching decision class.
+
+Order: Needs Attention → **Delivered** (what shipped — your skim surface) → Routine Review → Escalations / **Pre-deploy Sign-offs** (the preview-lane push gate — every signature spends one remote build) / Deploy Sign-offs / Requisitions. Per card item: title, confidence, the flags in one line, the draft path — the wiretext URL when the line carries `| wire:` and the design-mock path when it carries `| mock:` (UI-touching cards — the Operator checks the visual off with the card; the mock is a local HTML file, open it on request) — offer to open the full card. Per Delivered item: the one-line assessment, the verdict, the report path. When wiretext MCP is registered, render the board; otherwise a compact list. `cdo-batch` may also invoke this presentation on specific items (e.g., readiness bounce-backs).
+
+**Parked inventory is a surface, not a pending item.** `alignment/parked/*.md` holds deferred cards — their checklist lines resolved at defer time, so they never appear on the agenda. List them (count + keys + defer date in the card's `<!-- deferred -->` stamp) when any exist — a parked card is a conscious "not now", and aging parks deserve a "resurface or keep parked?" call. `resurface {key}` revives the card into `drafts/` (warns when its grounding went stale); `unpark {key}` keeps it as history and re-opens the backlog for a fresh draft — both are verdicts in the staged decisions file, applied by key even though no pending line exists.
+
+Non-card sections are decisions too: an escalation needs a call, a deploy sign-off needs a yes/no, a requisition needs "granted/blocked/deferred". On a Delivered item, **confirm** = accept the delivery (this also marks the story for pre-deploy — the sign-off item lands automatically); **reject** = the work's wrong — `apply-decisions` steers by the stamped verdict: `flagged:card-*` files a *reshape* escalation ("the card was wrong — re-align?"), any other flag files a *redispatch-fix* escalation ("redispatch the same story fix-forward — cdo-eng repair with the review findings as its fix list"). Fix-forward is the default because the same story re-runs and its fixes land on top of its own work — a delivery problem never spawns a new story. Rollback is the reserved exception: when the Operator means the work should never have shipped at all, write `"steering": "rollback"` on the staged decision — the rollback path (cdo-platform) is the escalation raised instead. Steering is your judgment call written as data; `apply-decisions` routes on the field literally and never infers it from note prose. Both journal doctrine. Either verdict converges the local `{ship_target}` branch to the `cdo-lane` tip (`advance-lane --reconcile`), so the checkout you're reviewing against shows the shipped work — and a **confirm** also triggers the worktree cleanup: dead `.cdo-work/*` worktrees (no live session lock) are removed on apply, "kept until deliverables are reviewed and approved, then cleaned up" (the watch janitor's age sweep backstops); a **reject** keeps its worktrees while the rollback/reshape escalation is live. On a Pre-deploy Sign-offs item, **confirm/granted** = push the lane to that story's commit (one push publishes everything up to it); **reject/blocked** = the work stays local, journaled.
+
+---
+
+**For `confirm-edited` first write the Operator's edits into the draft card** (`alignment/drafts/{key}.md`) — the archived card must be the *approved* version; dispatch benchmarks against it. When the edit touched scope or acceptance criteria on a card carrying Visual Preview artifacts, the wireframe and mock may now depict a design the Operator just edited away from — offer: keep as-is, regenerate (re-run wiretext, rebuild the mock, update the card), or strip both artifacts (remove the wire URL — the pipeline falls back to normal wireframe gating — and set `**Mock:**` to `unavailable — design superseded by edit`, so no stale design evidence rides the signed card into Dev Notes). A stale mock misleads the same way a stale wire does — the call always covers both. Edits to Execution Surface tokens propagate automatically — the card body is the contract.
+
+---
+
+The script archives confirmed/rejected cards to `alignment/YYYY/MM/DD/`, parks deferred cards under `alignment/parked/` (and revives/redrafts them on `resurface`/`unpark`), flips backlog markers (`[x]`/`[-]`), updates `flow-ledger.yaml` (`pool.confirmed`, `quarantined`, `autonomy.streak`), marks checklist lines resolved, files `## Pre-deploy Sign-offs` items for accepted Delivered work, appends Decision Log entries for every `confirm-edited`/`reject`, and returns `newly_confirmed` + `push_approved`. Streak rules: `confirm` on a ≥95%-confidence card increments; any correction or rejection resets to zero. No Python → apply by hand and say so.
+
+---
+
+**Pre-deploy push — a signed item IS the push order.** When `push_approved` is non-empty, run the push leg once for the whole set (one push publishes the newest signed lane commit — never per item):
+
+```bash
+uv run .agents/skills/cdo-platform/scripts/push-lane.py --orchestration-dir "{orch}" \
+    --project-root "{project-root}" --lane "{ship_target}" run
+```
+
+It fast-forward-checks `origin/{ship_target}`, pushes the newest signed `lane_sha`, and stamps `stories.{key}.pushed` — unsigned work that rode along is named in the report, never hidden. A non-FF refusal → report it; reconcile before re-signing. Nothing else may push: no worker, no ship leg, no ad-hoc `git push`.

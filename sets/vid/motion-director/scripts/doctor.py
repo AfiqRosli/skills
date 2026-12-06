@@ -13,11 +13,10 @@ audio toolchain, and CDN references in the composition. Exits 1 when any check f
 import argparse
 import json
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
-from hf import SKILL_DIR, hf_cmd, run
+from hf import hf_cmd, run
 
 
 def checks():
@@ -53,27 +52,52 @@ def checks():
     return rows
 
 
+def machine_result(hf_ok, rows):
+    """Uniform executor result: status, command, checks, errors, fix."""
+    checks = [{"label": label, "ok": passed, "fix": "" if passed else fix}
+              for label, passed, fix in rows]
+    failed = [c["label"] for c in checks if not c["ok"]]
+    if not hf_ok:
+        failed.insert(0, "HyperFrames doctor")
+    ok = hf_ok and not failed
+    return {"status": "ok" if ok else "failed", "command": "doctor",
+            "checks": [{"label": "HyperFrames doctor", "ok": hf_ok,
+                        "fix": "run npx hyperframes doctor" if not hf_ok else ""}] + checks,
+            "artifacts": [],
+            "errors": failed,
+            "fix": "fix the failed checks" if failed or not hf_ok else ""}
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    print("== HyperFrames doctor")
-    run(hf_cmd("doctor"), check=False)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--json", action="store_true",
+                    help="emit one final machine-result object on stdout; progress goes to stderr")
+    args = ap.parse_args()
+    progress = sys.stderr if args.json else sys.stdout
 
-    print("\n== Motion Director checks")
-    ok = True
-    for label, passed, fix in checks():
-        print(f"  {'✓' if passed else '✗'} {label}" if passed else f"  ✗ {fix}")
-        ok = ok and passed
+    print("== HyperFrames doctor", file=progress)
+    hf = run(hf_cmd("doctor"), check=False,
+             stdout=sys.stderr if args.json else None)
+    hf_ok = hf.returncode == 0
 
-    print("""
+    print("\n== Motion Director checks", file=progress)
+    rows = checks()
+    for label, passed, fix in rows:
+        print(f"  {'✓' if passed else '✗'} {label}" if passed else f"  ✗ {fix}",
+              file=progress)
+
+    hint = """
 If Chrome is reported missing and `npx hyperframes browser ensure` cannot download it,
 point HyperFrames at any installed Chrome or Chromium:
   export HYPERFRAMES_BROWSER_PATH="/path/to/chrome"
-""")
-    if ok:
-        print("Ready.")
-        return 0
-    print("Fix the ✗ items above.")
-    return 1
+"""
+    result = machine_result(hf_ok, rows)
+    if args.json:
+        print(json.dumps(result))
+    else:
+        print(hint)
+        print("Ready." if result["status"] == "ok" else "Fix the ✗ items above.")
+    return 0 if result["status"] == "ok" else 1
 
 
 if __name__ == "__main__":

@@ -109,6 +109,86 @@ class TestDirectionMemory(unittest.TestCase):
             self.assertEqual(len(stored["exports"]), 1)
             self.assertEqual(stored["exports"][0]["status"], "approved")
 
+    def test_required_editorial_review_blocks_final_export_until_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            card_dir = root / "docs" / "orchestration" / "alignment" / "2026" / "01" / "02"
+            card_dir.mkdir(parents=True)
+            (card_dir / "VID-1.md").write_text(
+                """---
+editorial_review: required
+---
+# Alignment Card — VID-1
+""",
+                encoding="utf-8")
+            proc, data = run_memory(root, "init", "--project-slug", "vid-1",
+                                    "--card-key", "VID-1")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+            payload = {"platform": "vertical_social", "path": "exports/v1.mp4",
+                       "status": "approved"}
+            proc, data = run_memory(
+                root, "upsert", "--project-slug", "vid-1",
+                "--section", "exports", "--key", "vertical-v1",
+                "--data", json.dumps(payload))
+            self.assertEqual(proc.returncode, 1)
+            self.assertEqual(data["status"], "blocked")
+            self.assertEqual(data["reason"], "editorial_review_required")
+
+            memory = root / "docs" / "orchestration" / "direction-memory" / "vid-1.yaml"
+            stored = yaml.safe_load(memory.read_text(encoding="utf-8"))
+            self.assertEqual(stored["exports"], [], "blocked export metadata must not persist")
+
+            proc, data = run_memory(
+                root, "link", "--project-slug", "vid-1",
+                "--artifact", "review_log", "--path", "review/VID-1.md")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            proc, data = run_memory(
+                root, "upsert", "--project-slug", "vid-1",
+                "--section", "exports", "--key", "vertical-v1",
+                "--data", json.dumps(payload))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_export_row_editorial_metadata_satisfies_required_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backlog = root / "docs" / "orchestration" / "backlogs"
+            backlog.mkdir(parents=True)
+            (backlog / "ux.md").write_text(
+                """---
+defaults:
+  editorial_review: required
+---
+- [ ] VID-3 — Required review video
+""", encoding="utf-8")
+            run_memory(root, "init", "--project-slug", "vid-3", "--card-key", "VID-3")
+            payload = {"status": "approved", "path": "exports/v1.mp4",
+                       "editorial_review": {"reviewer": "cdo-growth", "status": "approved"}}
+            proc, data = run_memory(
+                root, "upsert", "--project-slug", "vid-3",
+                "--section", "exports", "--key", "vertical-v1",
+                "--data", json.dumps(payload))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_advisory_editorial_review_does_not_block_final_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backlog = root / "docs" / "orchestration" / "backlogs"
+            backlog.mkdir(parents=True)
+            (backlog / "ux.md").write_text(
+                """---
+defaults:
+  editorial_review: advisory
+---
+- [ ] VID-2 — Advisory video
+""", encoding="utf-8")
+            run_memory(root, "init", "--project-slug", "vid-2", "--card-key", "VID-2")
+            proc, data = run_memory(
+                root, "upsert", "--project-slug", "vid-2",
+                "--section", "exports", "--key", "vertical-v1",
+                "--data", json.dumps({"status": "approved", "path": "exports/v1.mp4"}))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
     def test_upsert_rejects_unknown_locked_field(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -201,17 +281,65 @@ class TestDirectionMemory(unittest.TestCase):
                     root, "init", "--project-slug", slug, "--layer", layer,
                     "--title", slug.replace("-", " ").title(), *extra)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
+                filename = ("365-daily-content--" + slug) if layer == "epic" else slug
                 expected = (root / "docs" / "orchestration" /
-                            "direction-memory" / dirname / f"{slug}.yaml")
+                            "direction-memory" / dirname / f"{filename}.yaml")
                 self.assertTrue(expected.is_file())
-                proc, data = run_memory(root, "validate", "--project-slug", slug,
-                                        "--layer", layer)
+                validate_args = ["--project-slug", slug, "--layer", layer]
+                if layer == "epic":
+                    validate_args += ["--parent-theme", "365-daily-content"]
+                proc, data = run_memory(root, "validate", *validate_args)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
             stored = yaml.safe_load(
                 (root / "docs" / "orchestration" / "direction-memory" /
                  "stories" / "ux365-igr-w01.yaml").read_text(encoding="utf-8"))
             self.assertEqual(stored["project"]["parent_theme"], "365-daily-content")
             self.assertEqual(stored["project"]["parent_epic"], "instagram-reels")
+
+
+class TestNamespacingAndChain(unittest.TestCase):
+    def make_root(self):
+        tmp = tempfile.TemporaryDirectory()
+        root = Path(tmp.name)
+        backlog = root / "docs" / "orchestration" / "backlogs"
+        backlog.mkdir(parents=True)
+        (backlog / "b.md").write_text(
+            "- [ ] OPS-1 -- Example | theme: alpha | epic: setup" + chr(10),
+            encoding="utf-8")
+        self.addCleanup(tmp.cleanup)
+        return root
+
+    def test_epic_init_namespaces_slug_by_parent_theme(self):
+        root = self.make_root()
+        proc, data = run_memory(root, "init", "--layer", "epic", "--project-slug", "setup",
+                                "--parent-theme", "alpha", "--title", "Setup")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue((root / "docs" / "orchestration" / "direction-memory" /
+                         "epics" / "alpha--setup.yaml").is_file())
+
+    def test_chain_reports_paths_and_missing_memory(self):
+        root = self.make_root()
+        proc, data = run_memory(root, "chain", "--key", "OPS-1")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(data["theme"], "alpha")
+        self.assertEqual(data["epic"], "setup")
+        self.assertTrue(any(row["slug"] == "alpha--setup" for row in data["chain"]))
+        self.assertTrue(data["missing"])
+
+    def test_chain_ok_when_memory_exists_and_parent_matches(self):
+        root = self.make_root()
+        cases = [
+            ("theme", "alpha", []),
+            ("epic", "setup", ["--parent-theme", "alpha"]),
+            ("story", "ops-1", ["--parent-theme", "alpha", "--parent-epic", "setup"])]
+        for layer, slug, extra in cases:
+            proc, data = run_memory(root, "init", "--layer", layer, "--project-slug", slug,
+                                    "--title", slug, *extra)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc, data = run_memory(root, "chain", "--key", "OPS-1")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(data["missing"])
+        self.assertFalse(data["parent_errors"])
 
 
 if __name__ == "__main__":

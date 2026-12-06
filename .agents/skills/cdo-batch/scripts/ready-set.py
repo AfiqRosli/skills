@@ -336,38 +336,12 @@ def main():
     dispatch_now += [k for k in sorted(eligible, key=pool_order.get)
                      if k not in dispatch_now]
 
-    # 13-45 — deterministic spawn plan: partition eligible keys into
-    # dependency groups (connected components over the in-pool dep edges).
-    # A multi-key group = ONE linear session (topo order preserved from
-    # dispatch_now); a key with no dep edges to any other eligible key =
-    # its own session. Pure graph math — no LLM judgment anywhere.
-    parent = {k: k for k in eligible}
-
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    for key in eligible:
-        for dep in pending_dep_edges.get(key, []):
-            if dep in parent:
-                a, b = find(dep), find(key)
-                if a != b:
-                    parent[b] = a
-    groups = {}
-    for k in eligible:
-        groups.setdefault(find(k), []).append(k)
-    # group members in dispatch_now (topo) order; groups ordered by their
-    # first member's pool position — stable across runs
-    spawn_plan = []
-    for root_key in sorted(groups, key=lambda r: pool_order[sorted(
-            groups[r], key=pool_order.get)[0]]):
-        members = sorted(groups[root_key], key=dispatch_now.index)
-        spawn_plan.append({
-            "keys": members,
-            "mode": "linear" if len(members) > 1 else "solo",
-        })
+    # Serial dispatch contract: spawn_plan is retained as a machine-readable
+    # compatibility field, but it is always ONE linear group in dispatch_now
+    # order. Parallel dependency groups are intentionally not emitted: disjoint
+    # keys still share the ledger, lane, and orchestration artifacts, so key
+    # disjointness is not execution isolation.
+    spawn_plan = [{"keys": list(dispatch_now), "mode": "linear"}] if dispatch_now else []
 
     emit = {
         "status": "ok",

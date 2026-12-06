@@ -35,6 +35,7 @@ from pathlib import Path
 import yaml
 
 from backlogindex import scan_entries
+from orderlifecycle import completion_errors
 
 
 def parse_args():
@@ -52,7 +53,11 @@ def parse_args():
                         "backlog=ux matches the ux/ folder tree)")
     p.add_argument("--actor", default="operator-directive")
     p.add_argument("--complete", default="",
-                   help="mark an existing order artifact completed (drain terminal act)")
+                   help="mark an existing order artifact completed after "
+                        "ledger-verified terminal coverage")
+    p.add_argument("--waive", action="append", default=[], metavar="KEY",
+                   help="explicitly waive one unfinished frozen key when "
+                        "completing an order (repeatable; recorded on the artifact)")
     p.add_argument("--allow-waiting", action="store_true",
                    help="create the order when some requested keys wait; ready "
                         "keys still freeze in ready-set order")
@@ -138,12 +143,24 @@ def main():
         if not order_path.is_file():
             emit({"errors": [f"dispatch order not found: {order_path}"]}, 1, args.output)
         doc = yaml.safe_load(order_path.read_text(encoding="utf-8")) or {}
+        keys = list(doc.get("keys") or [])
+        waived = []
+        for raw in args.waive:
+            waived.extend(k.strip() for k in raw.split(",") if k.strip())
+        errors, cov = completion_errors(orch, keys, waived)
+        if errors:
+            emit({"status": "refused", "errors": errors,
+                  "terminal_coverage": cov}, 1, args.output)
         doc["status"] = "completed"
         doc["completed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        doc["terminal_coverage"] = cov["statuses"]
+        if waived:
+            doc["waived_keys"] = waived
         order_path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True),
                               encoding="utf-8")
         emit({"status": "completed", "order": {"id": doc.get("id"),
-              "path": str(order_path), "keys": doc.get("keys") or []}}, 0, args.output)
+              "path": str(order_path), "keys": keys,
+              "waived_keys": waived}}, 0, args.output)
 
     if not args.instruction.strip():
         emit({"errors": ["--instruction is required when creating an order"]},

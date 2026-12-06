@@ -17,6 +17,7 @@ Prints every pop with its time and writes out/review/pops.png (each pop with its
 neighbours) when any are found. Needs numpy and ffmpeg.
 """
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -39,12 +40,35 @@ def frames(path):
     return np.frombuffer(raw, np.uint8).reshape(-1, sh, SMALL).astype(np.float32), fps
 
 
+def machine_result(video, frame_count, pops, fps, loop_checked, seam):
+    errors = []
+    if pops:
+        errors.append(f"{len(pops)} single-frame pop(s)")
+    if loop_checked and seam is not None and seam >= 1.0:
+        errors.append("loop seam differs")
+    return {"status": "failed" if errors else "ok", "command": "popscan",
+            "video": video, "frames": frame_count,
+            "checks": {
+                "pops": [{"frame": i, "time": round(i / fps, 3), "jump": j}
+                         for i, j in pops],
+                "loop": {"checked": loop_checked, "seam_difference": seam,
+                         "ok": (not loop_checked) or (seam is not None and seam < 1.0)},
+            },
+            "artifacts": ["out/review/pops.png"] if pops else [],
+            "errors": errors,
+            "fix": ("inspect out/review/pops.png and smooth the offending frame/handoff" if pops
+                    else "match the first and last frame for a seamless loop" if errors else "")}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("video", help="rendered video to scan")
     ap.add_argument("--loop", action="store_true", help="also check the loop seam (last frame equals the first)")
+    ap.add_argument("--json", action="store_true",
+                    help="emit one final machine-result object on stdout; progress goes to stderr")
     args = ap.parse_args()
     path, loop = args.video, args.loop
+    progress = sys.stderr if args.json else sys.stdout
     f, fps = frames(path)
     d = lambda a, b: float(np.mean(np.abs(a - b)))
     pops = []
@@ -54,30 +78,32 @@ def main():
         if jump > 6 and jump > 3 * (skip + 1):
             pops.append((i, jump))
 
-    ok = True
     if pops:
-        ok = False
-        print(f"✗ {len(pops)} single-frame pop(s):")
+        print(f"✗ {len(pops)} single-frame pop(s):", file=progress)
         for i, j in pops:
-            print(f"  frame {i} at {i / fps:.3f}s (jump {j:.1f})")
+            print(f"  frame {i} at {i / fps:.3f}s (jump {j:.1f})", file=progress)
         Path("out/review").mkdir(parents=True, exist_ok=True)
         i = pops[0][0]
         t0 = max(0, (i - 1) / fps)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t0:.3f}", "-i", path, "-vf",
                         "scale=480:-2,tile=3x1:padding=6:color=0x333333", "-frames:v", "1", "out/review/pops.png"])
-        print("  first pop with its neighbours: out/review/pops.png")
+        print("  first pop with its neighbours: out/review/pops.png", file=progress)
     else:
-        print(f"✓ no single-frame pops in {len(f)} frames")
+        print(f"✓ no single-frame pops in {len(f)} frames", file=progress)
 
+    seam = None
     if loop:
         seam = d(f[0], f[-1])
         if seam < 1.0:
-            print(f"✓ loop seam: last frame matches the first (difference {seam:.2f})")
+            print(f"✓ loop seam: last frame matches the first (difference {seam:.2f})", file=progress)
         else:
-            ok = False
-            print(f"✗ loop seam: last frame differs from the first (difference {seam:.2f}); the loop will jump")
+            print(f"✗ loop seam: last frame differs from the first (difference {seam:.2f}); the loop will jump",
+                  file=progress)
 
-    sys.exit(0 if ok else 1)
+    result = machine_result(path, len(f), pops, fps, loop, seam)
+    if args.json:
+        print(json.dumps(result))
+    sys.exit(0 if result["status"] == "ok" else 1)
 
 
 if __name__ == "__main__":

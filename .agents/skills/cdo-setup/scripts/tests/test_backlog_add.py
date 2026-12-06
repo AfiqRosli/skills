@@ -101,6 +101,23 @@ class TestBacklogAdd(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
             self.assertIn("backlog tree", data["errors"][0])
 
+    def test_html_commented_examples_do_not_allocate_or_collide(self):
+        """Comment-aware canonical scan: template examples are documentation,
+        never real keys or prefix allocations."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = Path(tmp)
+            (orch / "backlogs").mkdir()
+            (orch / "backlogs" / "ux.md").write_text(
+                "# UX\n\n<!-- Example:\n- [ ] UX9 — sample template row\n-->\n",
+                encoding="utf-8")
+            proc, data = run_add(
+                orch, "--backlog", "ux", "--key", "UX9", "--title", "real item")
+            self.assertEqual(proc.returncode, 0, data)
+            proc, data = run_add(
+                orch, "--backlog", "ux", "--key-prefix", "UX", "--title", "next")
+            self.assertEqual(proc.returncode, 0, data)
+            self.assertEqual(data["key"], "UX10")
+
     def test_bare_epic_stem_resolves_when_unique(self):
         with tempfile.TemporaryDirectory() as tmp:
             orch = Path(tmp)

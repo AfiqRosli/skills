@@ -153,6 +153,7 @@ def main():
         if resolved:
             out["resolved_paths"][key] = resolved
 
+    out["notes"] = {"dispatch_mode": "controls only post-outcome review/wave satellite auto-spawning; story production always requires an explicit frozen dispatch order"}
     blob = json.dumps(out, indent=2)
     if args.output:
         Path(args.output).write_text(blob, encoding="utf-8")

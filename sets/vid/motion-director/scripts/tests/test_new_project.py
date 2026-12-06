@@ -26,6 +26,11 @@ class TestNewProjectContent(unittest.TestCase):
     def test_fonts_css_teaches_root_relative_paths(self):
         self.assertIn("assets/fonts/", new_project.FONTS_CSS)
 
+    def test_project_scaffold_creates_memlog(self):
+        source = (SCRIPTS / "new_project.py").read_text(encoding="utf-8")
+        self.assertIn('Path(".memlog.md").write_text', source)
+        self.assertIn("Record headless assumptions", source)
+
 
 if __name__ == "__main__":
     unittest.main()

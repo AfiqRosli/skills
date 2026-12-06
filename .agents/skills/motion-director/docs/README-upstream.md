@@ -1,4 +1,5 @@
-> **Provenance note (vendored copy):** this is the upstream project's readme, preserved for attribution. In this house-vendored copy the tooling is Python-native — scripts run as `uv run scripts/<name>.py` with PEP 723 dependency resolution; the bash invocations and `pip install -r requirements.txt` below are superseded.
+> **Attribution-only upstream readme:** this file is preserved solely to document the MIT-licensed upstream project. Do not follow its install or bash/pip commands in this repository. The operational house readme is `../README.md`; this file's old clone/pip/.sh instructions refer to the foreign upstream distribution and are not the house install path.
+
 
 <h1 align="center">Motion Director</h1>
 

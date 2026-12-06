@@ -11,6 +11,7 @@ Usage (from the project root): uv run <skill>/scripts/blur_render.py <out.mp4> [
   move down is often better than more subframes.
 """
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -34,33 +35,63 @@ def check_subframes(fps, sub):
     return hi
 
 
+def machine_result(out, subframes, quality, error=None):
+    return {"status": "failed" if error else "ok", "command": "blur_render",
+            "artifacts": [] if error else [str(out)],
+            "subframes": subframes, "quality": quality,
+            "errors": [str(error)] if error else [],
+            "fix": "inspect stderr, fix the render input, then re-run blur_render" if error else ""}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("out", help="output mp4 path")
     p.add_argument("subframes", nargs="?", type=int, default=4)
     p.add_argument("quality", nargs="?", default="looks", choices=list(CRF))
+    p.add_argument("--json", action="store_true",
+                   help="emit one final machine-result object on stdout; progress goes to stderr")
     args = p.parse_args()
 
     fps = project_fps(Path("index.html").read_text(encoding="utf-8"))
-    hi = check_subframes(fps, args.subframes)
+    try:
+        hi = check_subframes(fps, args.subframes)
+    except SystemExit as e:
+        if not args.json:
+            raise
+        print(json.dumps(machine_result(args.out, args.subframes, args.quality,
+                                        "subframe/fps product exceeds HyperFrames limit")))
+        return int(e.code or 2)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.parent / f".blur-{out.stem}.tmp.mp4"
+    progress = sys.stderr if args.json else sys.stdout
+    child_out = sys.stderr if args.json else None
+    error = None
 
-    print(f"== Rendering {hi} fps ({args.subframes} subframes per frame)")
-    run(hf_cmd("render", "-f", hi, "--crf", 10, "-o", str(tmp)))
+    try:
+        print(f"== Rendering {hi} fps ({args.subframes} subframes per frame)", file=progress)
+        run(hf_cmd("render", "-f", hi, "--crf", 10, "-o", str(tmp)), stdout=child_out)
 
-    print(f"== Blending to {fps} fps")
-    vf = f"tmix=frames={args.subframes},select='eq(mod(n\\,{args.subframes})\\,{args.subframes - 1})',setpts=N/{fps}/TB"
-    subprocess.run([
-        "ffmpeg", "-v", "error", "-y", "-i", str(tmp),
-        "-vf", vf, "-r", str(fps), "-c:v", "libx264", "-crf", str(CRF[args.quality]),
-        "-pix_fmt", "yuv420p", "-an", str(out),
-    ], check=True)
-    tmp.unlink(missing_ok=True)
-    print(f"wrote {out}")
-    return 0
+        print(f"== Blending to {fps} fps", file=progress)
+        vf = f"tmix=frames={args.subframes},select='eq(mod(n\\,{args.subframes})\\,{args.subframes - 1})',setpts=N/{fps}/TB"
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-y", "-i", str(tmp),
+            "-vf", vf, "-r", str(fps), "-c:v", "libx264", "-crf", str(CRF[args.quality]),
+            "-pix_fmt", "yuv420p", "-an", str(out),
+        ], check=True)
+        tmp.unlink(missing_ok=True)
+    except (subprocess.CalledProcessError, OSError) as e:
+        if not args.json:
+            raise
+        error = e
+
+    result = machine_result(out, args.subframes, args.quality, error)
+    if args.json:
+        print(json.dumps(result))
+    elif not error:
+        print(f"wrote {out}")
+    return 1 if error else 0
 
 
 if __name__ == "__main__":

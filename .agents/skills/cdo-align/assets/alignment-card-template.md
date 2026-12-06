@@ -5,6 +5,7 @@ deps: [] # item keys this card depends on — declared, not implied
 touches: [] # dirs/systems the work lands on
 emits: [] # events/signals the work produces — [] if none
 externals: [] # platform/credential/account names it needs
+editorial_review: none # video items inherit required|advisory|none from the backlog epic default; non-video work uses none
 declared_surface: [] # must match the ## Execution Surface risk tokens
 grounded_against:
   commit: "" # git SHA at draft time — staleness is detectable from here

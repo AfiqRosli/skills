@@ -13,9 +13,9 @@
     },
     "cdo": {
       "package": "skills",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-12-06T12:05:00.574Z",
+      "installedAt": "2026-12-06T13:57:32.484Z",
       "skills": [
         "cdo-academy",
         "cdo-align",
@@ -58,9 +58,9 @@
     },
     "vid": {
       "package": "skills",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-12-06T12:05:00.905Z",
+      "installedAt": "2026-12-06T13:57:32.789Z",
       "skills": [
         "motion-director"
       ]

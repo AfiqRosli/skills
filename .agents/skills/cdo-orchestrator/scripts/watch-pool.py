@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = []
+# dependencies = ["pyyaml>=6.0"]
 # ///
 """watch-pool — the 15-minute pool-activity watchdog for the CDO.
 
@@ -51,6 +51,7 @@ MAX_FAST_DEATHS = 4       # consecutive respawned drains dying -> breaker opens
 MAX_DAY_RESPAWNS = 8      # hard daily respawn cap
 LOCK_MAX_AGE_MIN = 30     # pool-watch.lock older than this = crashed pass
 WORKER_PREFIX = "w-"      # dispatch workers (drains + lone) — r-/a- are mop-ups
+TERMINAL_STORY_STATUSES = {"done", "verified", "shipped", "blocked", "killed", "deferred"}
 
 
 def now_utc() -> datetime:
@@ -413,8 +414,16 @@ def main() -> int:
                             odoc = yaml.safe_load(Path(order).read_text(encoding="utf-8")) or {}
                         except Exception:
                             continue
-                        allowed = set(odoc.get("keys") or [])
-                        continuation = [k for k in now_keys if k in allowed]
+                        allowed = list(odoc.get("keys") or [])
+                        try:
+                            ledger = yaml.safe_load((orch / "flow-ledger.yaml").read_text(encoding="utf-8")) or {}
+                        except Exception:
+                            ledger = {}
+                        stories = ledger.get("stories") or {}
+                        continuation = [
+                            k for k in allowed
+                            if (stories.get(k) or {}).get("status") not in TERMINAL_STORY_STATUSES
+                        ]
                         if continuation:
                             recovery = {"session": sess, "order": order,
                                         "keys": continuation}

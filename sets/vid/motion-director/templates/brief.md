@@ -1,7 +1,9 @@
 # Video brief
 
 <!-- Collect ALL of this in ONE message before any work starts. Saved as docs/BRIEF.md
-so later sessions never re-ask. Blank = ask. "Your call" = decide and say what you chose. -->
+so later sessions never re-ask. Blank = ask. "Your call" = decide and say what you chose.
+This file is a project-local copy: edit it for this film without changing the house template.
+That copy-and-vary mechanism is deliberate; there is no customize.toml layer. -->
 
 ## The film
 - Product / subject:
@@ -30,7 +32,7 @@ so later sessions never re-ask. Blank = ask. "Your call" = decide and say what y
 
 ## Sound
 - Music: your own licensed track / pick one from Mixkit / no music
-- Voiceover: none / text for a voice (and which voice)
+- Voiceover: none / user-supplied audio file (this pipeline does not synthesize or align voiceover)
 
 ## Truth check
 - Which numbers on screen are real? Where do they come from?

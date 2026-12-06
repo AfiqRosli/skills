@@ -143,6 +143,13 @@ def main():
     for skill in delegates:
         hit = any((root / d / skill / "SKILL.md").is_file()
                   for d in args.skill_dirs.split(","))
+        if skill == "motion-director" and hit:
+            # The public folder name collides with the upstream project. Accept only
+            # the house-owned copy: vendored house changelog plus layout-engine docs.
+            hit = any((root / d / skill / "CHANGELOG.md").is_file()
+                      and "-house" in (root / d / skill / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace")
+                      and (root / d / skill / "references" / "layout.md").is_file()
+                      for d in args.skill_dirs.split(","))
         (found if hit else missing).append(skill)
     manifest["delegates_probe"] = {"available": found, "missing": missing}
     if args.verbose:

@@ -164,6 +164,36 @@ class TestPreflight(unittest.TestCase):
             self.assertEqual(row["backlog_id"],
                              "ux/365-daily-content/365-ig-reels")
 
+    def test_backlog_map_directory_scans_nested_once(self):
+        """A directory backlog_map value is recursive and does not duplicate
+        entries through its nested-id and stem aliases."""
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            theme = orch / "backlogs" / "ux" / "365-daily-content"
+            theme.mkdir(parents=True)
+            (theme / "365-ig-reels.md").write_text(
+                "- [ ] UX365-IGR-W01 — week batch | kind: video-batch\n",
+                encoding="utf-8")
+            proc, data = run_preflight(
+                orch, ["--all", "--backlog-map",
+                       json.dumps({"ux-programs": "backlogs/ux"})])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            keys = [w["key"] for w in data["worklist"]]
+            self.assertEqual(keys.count("UX365-IGR-W01"), 1)
+
+    def test_html_commented_backlog_examples_are_inert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            (orch / "backlogs" / "ux.md").write_text(
+                "<!-- Example — uncomment and edit when ready:\n"
+                "- [ ] UX365-SYS-001 — example system story\n"
+                "-->\n",
+                encoding="utf-8")
+            proc, data = run_preflight(orch, ["--all"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("UX365-SYS-001",
+                             [w["key"] for w in data["worklist"]])
+
 
 if __name__ == "__main__":
     unittest.main()

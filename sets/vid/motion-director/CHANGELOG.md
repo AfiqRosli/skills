@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3.0-house (unreleased)
+
+- Executor machine-result contract: `--json` at doctor/clip/render-all/blur/smoke/popscan automation boundaries, common `status/command/artifacts/errors/fix` keys, final JSON on stdout with progress on stderr; audio verification schema aligned additively
+- Vendored `prompts/` + root `templates/` topology documented as an accepted upstream-layout exception rather than an accidental canon violation
+- Project-local template copies documented as the deliberate customization mechanism; no `customize.toml` layer
+
+## 1.2.0-house (2026-12-06)
+
+Rename/migration hardening after the folder cutover from `vid-claude-motion-director` to `motion-director`:
+
+- House operational README added; upstream readme quarantined as attribution-only
+- Provenance is machine-distinguishable through `-house` changelog versions plus the layout-engine reference
+- Project memlog created by `new_project.py`; blocked/complete headless schemas carry `memlog`
+- Sound drop alignment documented as a two-pass contract after real scene ids exist
+- Audio verification failures propagate through clip/full-render pipelines
+- Critique loop is outcome-based; three rounds remains only the default planning budget
+- Voiceover intake narrowed to none/user-supplied audio because synthesis/alignment is not implemented
+- Actova example product path corrected
+
 ## 1.1.0-house (2026-12-06)
 
 Quality fix pass against the BMad prompt-quality canon, after the vendored analysis

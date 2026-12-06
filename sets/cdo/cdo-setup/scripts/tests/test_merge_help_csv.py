@@ -1,4 +1,5 @@
 """Smoke tests for merge-help-csv.py — run: uv run -m unittest discover -s tests"""
+import csv
 import subprocess
 import sys
 import tempfile
@@ -28,10 +29,11 @@ class TestMergeHelpCsv(unittest.TestCase):
             target = Path(tmp) / "module-help.csv"
             proc = run_merge(target)
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            text = target.read_text(encoding="utf-8")
+            rows = list(csv.DictReader(target.open(encoding="utf-8", newline="")))
+            skills = {row["skill"] for row in rows}
             for skill in ("cdo-orchestrator", "cdo-setup", "cdo-review", "cdo-align",
                           "cdo-batch", "cdo-watch", "cdo-handoff"):
-                self.assertIn(skill, text)
+                self.assertIn(skill, skills)
 
     def test_installed_dirs_filters_missing_skills(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,11 +44,12 @@ class TestMergeHelpCsv(unittest.TestCase):
             target = Path(tmp) / "module-help.csv"
             proc = run_merge(target, skills_dir=skills)
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            text = target.read_text(encoding="utf-8")
-            self.assertIn("cdo-setup", text)
-            self.assertIn("cdo-orchestrator", text)
-            self.assertNotIn("cdo-review", text)
-            self.assertNotIn("cdo-batch", text)
+            rows = list(csv.DictReader(target.open(encoding="utf-8", newline="")))
+            skills = {row["skill"] for row in rows}
+            self.assertIn("cdo-setup", skills)
+            self.assertIn("cdo-orchestrator", skills)
+            self.assertNotIn("cdo-review", skills)
+            self.assertNotIn("cdo-batch", skills)
 
     def test_idempotent_no_duplicate_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -54,8 +57,10 @@ class TestMergeHelpCsv(unittest.TestCase):
             run_merge(target)
             proc = run_merge(target)
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            text = target.read_text(encoding="utf-8")
-            self.assertEqual(text.count("cdo-orchestrator"), 1)
+            rows = list(csv.DictReader(target.open(encoding="utf-8", newline="")))
+            matches = [r for r in rows if r["skill"] == "cdo-orchestrator"]
+            self.assertEqual(len(matches), 1)
+            self.assertTrue(all(r["module"] == "cdo" for r in matches))
 
 
 if __name__ == "__main__":

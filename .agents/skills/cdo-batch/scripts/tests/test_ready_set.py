@@ -59,8 +59,8 @@ class TestReadySet(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(data["dispatch_now"], ["S1", "S2", "S3"])
 
-    def test_spawn_plan_solo_keys_are_own_sessions(self):
-        """13-45 — independent keys each get a solo session in the plan."""
+    def test_spawn_plan_solo_keys_are_one_linear_group(self):
+        """Independent keys still execute in one serial drain plan."""
         with tempfile.TemporaryDirectory() as tmp:
             orch = make_orch(Path(tmp), confirmed=["S1", "S2", "S3"], backlog_text=(
                 "- [x] S1 — a | deps: none\n"
@@ -69,9 +69,7 @@ class TestReadySet(unittest.TestCase):
             ))
             proc, data = run_rs(orch)
             self.assertEqual(data["spawn_plan"], [
-                {"keys": ["S1"], "mode": "solo"},
-                {"keys": ["S2"], "mode": "solo"},
-                {"keys": ["S3"], "mode": "solo"},
+                {"keys": ["S1", "S2", "S3"], "mode": "linear"},
             ])
 
     def test_spawn_plan_dep_chain_is_one_linear_group(self):
@@ -87,9 +85,8 @@ class TestReadySet(unittest.TestCase):
                 {"keys": ["S1", "S2", "S3"], "mode": "linear"},
             ])
 
-    def test_spawn_plan_mixed_groups(self):
-        """13-45 — a chain plus an independent key: two groups, chain first
-        (pool order of the group's first member)."""
+    def test_spawn_plan_mixed_groups_stay_one_serial_group(self):
+        """A chain plus an independent key remains one drain because lane/ledger state is shared."""
         with tempfile.TemporaryDirectory() as tmp:
             orch = make_orch(Path(tmp), confirmed=["S1", "S2", "S3"], backlog_text=(
                 "- [x] S1 — a | deps: none\n"
@@ -98,8 +95,7 @@ class TestReadySet(unittest.TestCase):
             ))
             proc, data = run_rs(orch)
             self.assertEqual(data["spawn_plan"], [
-                {"keys": ["S1", "S2"], "mode": "linear"},
-                {"keys": ["S3"], "mode": "solo"},
+                {"keys": ["S1", "S2", "S3"], "mode": "linear"},
             ])
 
     def test_rejected_card_never_dispatches(self):

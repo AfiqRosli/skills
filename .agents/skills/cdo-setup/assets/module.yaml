@@ -4,7 +4,7 @@
 code: cdo
 name: Autonomous Delivery Org
 description: "24/7 autonomous delivery orchestration — Operator-gated alignment, headless batch dispatch through cdo-code-e2e, ops-floor monitoring, and journaled decision memory. Department modules (cdo-*) install separately."
-module_version: 0.2.0
+module_version: 0.4.0
 default_selected: false
 module_greeting: >
   Autonomous Delivery Org installed — orchestration tree scaffolded under

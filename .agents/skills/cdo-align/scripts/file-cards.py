@@ -111,7 +111,7 @@ from cardlayout import (  # noqa: E402 — vendored card-layout contract
 from cardlayout import section as _section  # noqa: E402
 from cardlayout import set_mock_line as _set_mock_line  # noqa: E402
 from backlogindex import (  # noqa: E402
-    iter_backlog_files, normalize_declared_backlog, resolve_backlog_file)
+    expand_backlog_map, normalize_declared_backlog, resolve_backlog_file)
 
 ENTRY_RE = re.compile(r"^- \[ \] (?P<key>\S+?) — ")
 FM_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
@@ -219,6 +219,10 @@ def _validate(cards: list) -> list:
                 errors.append(f"card {label}: missing required sections "
                               f"{missing} — the template's section list is "
                               "the completeness contract")
+            mode = _frontmatter(card["body"]).get("editorial_review")
+            if mode is not None and mode not in ("required", "advisory", "none"):
+                errors.append(f"card {label}: editorial_review must be required, "
+                              f"advisory, or none (got {mode!r})")
     return errors
 
 
@@ -543,22 +547,7 @@ def _backlog_files(raw: str, orch: Path):
         return {}, f"--backlog-map isn't valid JSON: {e}"
     if not isinstance(data, dict):
         return {}, "--backlog-map must be a JSON object {stem: path}"
-    files = {}
-    for stem, rel in data.items():
-        p = Path(str(rel))
-        p = p if p.is_absolute() else orch / p
-        if p.is_dir():
-            # A directory mapping is a live recursive backlog root: new
-            # theme/epic files become visible without editing config.
-            for child in iter_backlog_files(p):
-                bid = normalize_declared_backlog(str(child))
-                if "backlogs" in child.parts:
-                    bid = "/".join(child.parts[child.parts.index("backlogs") + 1:])[:-3]
-                files[bid] = child
-                files.setdefault(child.stem, child)
-        else:
-            files[normalize_declared_backlog(str(stem))] = p
-    return files, None
+    return expand_backlog_map(data, orch), None
 
 
 def _backlog_file(backlog_dir: Path, files: dict, backlog_name: str) -> Path:

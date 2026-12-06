@@ -3,20 +3,14 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""spawn-plan.py — deterministic multi-group dispatch launcher (13-45).
+"""spawn-plan.py — deterministic serial dispatch launcher.
 
-Runs ready-set.py for an EXPLICIT Operator dispatch instruction, freezes one
-dispatch-order artifact per dependency group, then spawns ONE external session
-per group — readiness never authorizes work by itself:
-
-  - a multi-key group (dep-connected) → one linear drain session
-    (`spawn-dispatch --keys k1,k2`), topo order preserved
-  - a solo key (no dep edges) → its own session (`spawn-dispatch --key k`)
-
-Parallel groups are safe: spawn-dispatch's drain guard is
-intersection-based — only overlapping key-sets refuse. Every local
-session launches as a VISIBLE external command prompt (the WMI shim),
-carrying DEVIN_MODEL from --model / cdo.dispatch_model.
+Runs ready-set.py for an EXPLICIT Operator dispatch instruction, freezes the
+resulting dispatch_now list into ONE dispatch-order artifact, then spawns ONE
+linear external session. Readiness never authorizes work by itself. Parallel
+dependency-group spawning is deliberately not used: disjoint keys still share
+ledger, lane, and orchestration state, so the org contract is one drain at a
+time.
 
 Usage:
   uv run spawn-plan.py --orchestration-dir /path/docs/orchestration
@@ -24,7 +18,7 @@ Usage:
       (--keys K1[,K2] | --all-confirmed) [--model "..."] [--no-push]
       [--dry-run] [-o result.json]
 
-Exit codes: 0=all spawned (or dry-run), 1=any spawn refused, 2=runtime error
+Exit codes: 0=spawned (or dry-run), 1=spawn refused, 2=runtime error
 """
 
 import argparse
@@ -79,7 +73,11 @@ def main():
         return 2
 
     groups = plan.get("spawn_plan") or []
-    if not groups:
+    if len(groups) > 1:
+        # Defensive compatibility with stale ready-set output: collapse to the
+        # serial dispatch_now order rather than launching concurrent drains.
+        groups = [{"keys": plan.get("dispatch_now") or [], "mode": "linear"}]
+    if not groups or not groups[0].get("keys"):
         result = {"status": "nothing-to-spawn",
                   "dispatch_now": plan.get("dispatch_now", []),
                   "waiting": plan.get("waiting", {})}

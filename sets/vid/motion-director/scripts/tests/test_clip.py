@@ -42,6 +42,11 @@ class TestClipRestore(unittest.TestCase):
             finally:
                 os.chdir(old)
 
+    def test_verify_failure_is_not_swallowed(self):
+        source = (SCRIPTS / "clip.py").read_text(encoding="utf-8")
+        verify_line = next(line for line in source.splitlines() if "audio/verify.py" in line)
+        self.assertNotIn("check=False", verify_line)
+
 
 if __name__ == "__main__":
     unittest.main()

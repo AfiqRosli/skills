@@ -16,7 +16,7 @@ The prompt is 10% of the video. The process below is the other 90%.
 - Bare paths and `{skill-root}` (e.g. `references/house-rules.md`) resolve from this skill's installed directory.
 - `{project-root}` → the film project working directory, where `project.json` lives. Project commands run from there.
 
-## Hard rules (these win over everything)
+## Hard rules (truth and render contract are absolute)
 
 1. **Real material only.** Never redraw product UI, never invent numbers, names, prices,
    logos or integrations. Illustrative data says "Example data" on screen.
@@ -25,8 +25,8 @@ The prompt is 10% of the video. The process below is the other 90%.
 3. **Never skip a gate.** Shot list approved before code. Stills before renders.
    No delivery without a passing critique log.
 4. **Real recordings for sound**, each logged with source and license in `docs/AUDIO.md`.
-5. **No banned looks** (`references/house-rules.md` §4): no centered title on a gradient,
-   no fade-ins, no glows, no cuts or crossfades between scenes.
+5. **No banned looks by default** (`references/house-rules.md` §4): no centered title on a gradient,
+   no fade-ins, no glows, no cuts or crossfades between scenes. Style bans yield only to an explicit brief; truth and render rules never yield.
 
 ## On Activation
 
@@ -51,9 +51,13 @@ become machine-readable instead of conversational:
 - A delegated run with approval in hand may proceed through build, critique and delivery
   without further confirmation, because gates 1/2/4/5 are quality bars the work itself
   must meet, not permissions.
+- Executor/validator machine output uses `--json` at the automation boundary
+  (`doctor.py`, `clip.py`, `render_all.py`, `blur_render.py`, `smoke_test.py`, `review/popscan.py`, `audio/verify.py`):
+  one final JSON object on stdout, progress on stderr, common keys
+  `status`, `command`, `artifacts`, `errors`, `fix`.
 - Record assumptions the user never weighed in on (route decisions, quality defaults,
-  format choices) in the project's docs or the caller's memory, and return the smallest
-  JSON the caller needs: `{status, project_root, artifacts, review_log}` plus `reason` when blocked.
+  format choices) in the project `.memlog.md`, and return the smallest
+  JSON the caller needs: `{status, project_root, artifacts, review_log, memlog}` plus `reason` when blocked. Complete runs use `{status: "complete", project_root, artifacts, review_log, memlog, outcome}`.
 
 ## The pipeline
 
@@ -70,15 +74,13 @@ Study 3 reference films (`uv run scripts/review/ref_frames.py`), write `docs/sty
 and `docs/LOOK.md` (from `templates/LOOK.md`) with exact values. Take the grammar, never
 the content. The user edits LOOK.md; you follow it.
 
-### 4. Sound
-Measure the track (`uv run scripts/audio/analyze.py`), aim its drop at the payoff
-(`--drop-at-beat scene:beat`), measure the effects (`uv run scripts/audio/kit.py`).
-Check `docs/beats.png` and tell the user to listen: the tools can't hear.
+### 4. Sound — first pass
+Measure the track (`uv run scripts/audio/analyze.py`), inspect `docs/beats.png`, and measure the effects (`uv run scripts/audio/kit.py`). This pass establishes tempo/grid only. Scene-targeted drop alignment happens after the shot list writes real scene ids into `project.json`; do not invent placeholder scene ids.
 
 ### 5. Shot list
 Write `docs/shotlist.md` (from `templates/shotlist.md`) on the beat grid: hook in 2 s,
 something new every 2 to 4 s, each scene's last frame = the next scene's first frame,
-the drop on the payoff. Put scene ids and beats in `project.json`.
+the drop on the payoff. Put scene ids and beats in `project.json`. Then run the second sound pass: `uv run scripts/audio/analyze.py --drop-at-beat scene:beat` using the real payoff scene/beat, and tell the user to listen — the tools can't hear.
 **Gate: the shot list needs approval — the user's, or the approval artifact in a headless run.**
 
 ### 6. Build scenes as clips
@@ -94,8 +96,7 @@ Render each scene alone: `uv run scripts/clip.py <id>`. Review until it passes.
 Render the joined film (`uv run scripts/render_all.py draft`), then
 `uv run scripts/review/sheets.py out/<primary>.final.mp4 <fast-move times>` and
 `uv run scripts/review/popscan.py <video> [--loop]`. Look at every sheet, score with
-`prompts/critique.md`, fix the 3 worst problems, repeat until every score is 8+
-(minimum 3 rounds). Log every round in `docs/review_log.md`. Check every handoff with
+`prompts/critique.md`, fix the worst problems, and repeat until machine checks pass and an independent critique scores every criterion 8+. Three rounds is the default budget/planning assumption, not a quota when evidence passes earlier; if rounds stop early, log the passing evidence. Log every round in `docs/review_log.md`. Check every handoff with
 stills on both sides of each scene boundary.
 
 ### 8. Final render

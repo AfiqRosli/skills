@@ -47,7 +47,7 @@ the cheapest fix there is.
 
 ## 4. Sound kit and beat grid
 
-See `references/sound.md`.
+First pass: establish the tempo grid and effect measurements (`references/sound.md`). Scene-targeted drop alignment is intentionally a second pass after step 5 writes real scene ids into `project.json`; do not pass placeholder scene ids to `analyze.py`.
 
 ## 5. Shot list
 
@@ -60,12 +60,12 @@ Write `docs/shotlist.md` from `templates/shotlist.md`, on the beat grid:
 - Every scene: id, length in beats, beat-by-beat action, on-screen text, sound cues,
   composition system/recipe and anchor movement (`references/layout.md`), and its
   handoff shape (its last frame = the next scene's first frame).
-- Put the scene ids and beats into `project.json` `"scenes"`.
+- Put the scene ids and beats into `project.json` `"scenes"`. Then run the second sound pass with `uv run scripts/audio/analyze.py --drop-at-beat <payoff-scene>:<payoff-beat>` so the music drop targets a real scene id.
 - **Gate:** show the shot list and wait for approval. In a headless or pipeline run there is
   no waiting: the gate is satisfied by an approval artifact (a confirmed card row, a
   direction-memory decision, or a direction spec naming the shot list as approved). Without
   one, stop here and return `{"status": "blocked", "reason": "shot_list_approval_required",
-  "shotlist": "docs/shotlist.md"}` — never improvise an approval, never stall the pipeline.
+  "shotlist": "docs/shotlist.md", "memlog": ".memlog.md"}` — never improvise an approval, never stall the pipeline.
 
 ## 6. Build: scenes as clips, then one film
 
@@ -99,8 +99,7 @@ The single habit that separates good films from "it's a bit mid": look at your o
 | `scripts/review/popscan.py <video> [--loop]` | after every render | single-frame pops, loop seam |
 | `scripts/audio/verify.py <video> [--solo id]` | after every render with cues | effects off their beat |
 
-Score with `prompts/critique.md`, log in `docs/review_log.md`, repeat until all scores
-are 8+ (minimum 3 rounds).
+Score with `prompts/critique.md` and log in `docs/review_log.md`. Repeat until machine checks pass and independent critique scores every criterion 8+. Three rounds is the default budget/planning assumption, not a mandatory quota when evidence passes earlier; stopping early requires the passing evidence in the log.
 
 ### Notes from the user
 
@@ -129,6 +128,7 @@ Checklist before handing over:
 - [ ] Frame one works as a muted thumbnail
 - [ ] No invented UI, numbers or integrations; illustrative data labelled "Example data"
 - [ ] `docs/AUDIO.md` lists source and license for every sound
+- [ ] `.memlog.md` records assumptions, blocked states, verification outcomes, and completion evidence
 
 Deliver:
 - `out/<format>.final.mp4` for every format

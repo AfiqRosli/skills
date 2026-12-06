@@ -40,6 +40,10 @@ class TestSetup(unittest.TestCase):
                 d = root / ".agents" / "skills" / skill
                 d.mkdir(parents=True)
                 (d / "SKILL.md").write_text("x")
+            md = root / ".agents" / "skills" / "motion-director"
+            (md / "CHANGELOG.md").write_text("## 1.1.0-house" + chr(10), encoding="utf-8")
+            (md / "references").mkdir()
+            (md / "references" / "layout.md").write_text("layout", encoding="utf-8")
             proc, data = run_setup(root)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue(data["design_ready"])
@@ -121,6 +125,18 @@ class TestSetup(unittest.TestCase):
             self.assertIn("backlogs/ux.md", data["skipped_existing"])
             caps = yaml.safe_load((orch / "capabilities.yaml").read_text(encoding="utf-8"))
             self.assertIn("cdo-product", caps["departments"])
+
+    def test_foreign_motion_director_is_not_accepted_as_house_delegate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "orchestration").mkdir(parents=True)
+            md = root / ".agents" / "skills" / "motion-director"
+            md.mkdir(parents=True)
+            (md / "SKILL.md").write_text("upstream-looking copy", encoding="utf-8")
+            proc, data = run_setup(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("motion-director", data["delegates"]["missing"])
+            self.assertNotIn("motion-director", data["delegates"]["available"])
 
 
 if __name__ == "__main__":

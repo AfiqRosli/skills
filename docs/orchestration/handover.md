@@ -8,14 +8,14 @@ archeology required.
 
 - batch: none
 - in-flight story: none
-- last completed step: platform-02 published — v0.6.0 live on origin/main + origin/preview @ e8869fa, tag v0.6.0 pushed
-- timestamp: 2026-11-20 16:25 local
+- last completed step: platform-03 published — v0.13.0 live on origin/main + origin/preview @ eacf192, tag v0.13.0 pushed
+- timestamp: 2026-12-09 15:35 local
 
 ## Batch State Snapshot
 
-- preview == main == origin @ e8869fa; tag v0.6.0 @ 95edcd8 live
-- platform-02: shipped + pushed — terminal; sign-offs filed+granted in checklist
-- shipped in the tail commit: push-lane.py fix (legacy pushed-as-string crash on platform-01) + cdo-platform capabilities.yaml registration (was unregistered)
+- preview == main == origin @ eacf192; tag v0.13.0 @ 0eadbc7 live
+- platform-03: shipped + pushed — terminal; sign-offs filed+granted in checklist
+- shipped in the release: pull-framework installed with cdo, cdo-align pre-confirmation pull_status gate, cdo-growth deterministic validate-pull fallback, cdo module 0.5.0, package v0.13.0
 
 ## Open Escalations
 

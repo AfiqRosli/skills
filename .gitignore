@@ -10,3 +10,5 @@ Thumbs.db
 
 # regenerable video artifacts — the video tree stays text-only
 _bmad-output/**/*.mp4
+# raw source snapshots cached during research — digest artifacts are the durable record
+_bmad-output/planning-artifacts/research/*/imports/

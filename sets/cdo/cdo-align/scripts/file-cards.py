@@ -14,7 +14,9 @@ Takes a cards JSON (array produced by the prompt layer, or an envelope
      "## Needs Attention" (flagged, open asks, declared risk surface, or
      low confidence) or "## Routine Review", sorted ascending by confidence
   4. flips the backlog marker `- [ ]`/`[?]` -> `- [A]` (alignment pending)
-     so items aren't redrafted; `undraftable` entries flip `- [ ]` -> `- [?]`
+     so items aren't redrafted; `undraftable` entries flip `- [ ]` -> `- [?]`;
+     content cards carrying a frontmatter `pull_status` write that verdict
+     back into the backlog item's `pull:` metadata before Operator review
   5. appends `gaps` to `alignment/gap-findings.md` and writes a run receipt
      to `alignment/last-run.json` — when cards filed, the receipt carries
      `suggest: cdo-review`, an advisory next-leg pointer for the pipeline
@@ -128,6 +130,10 @@ EXTERNAL_REF_RE = re.compile(
     re.I)
 PLACEHOLDER_TOKEN = "placeholder styling"
 FRAME_TOKEN_RE = re.compile(r"\b(?:browser|phone)\s*:", re.I)
+PULL_STATUSES = {
+    "active-pull", "latent-pull", "partial-pull",
+    "no-pull-visible", "insufficient-evidence",
+}
 
 # The template's `##` sections are the card's completeness contract —
 # `Suggested Split` excluded (oversized-only by contract). A card that
@@ -584,6 +590,63 @@ def flip_backlog_marker(backlog_dir: Path, backlog_name: str, key: str,
     return False
 
 
+def update_pull_metadata(backlog_dir: Path, backlog_name: str, key: str,
+                         status: str, dry: bool = False, files: dict = None) -> bool:
+    """Write the prompt-layer PULL verdict into the item's pipe metadata.
+
+    The verdict itself stays interpretive; this function only performs the
+    deterministic line surgery once a valid verdict exists. True means the
+    backlog line was found, including when it already carried the status.
+    """
+    if status not in PULL_STATUSES:
+        return False
+    f = _backlog_file(backlog_dir, files, backlog_name)
+    if not f.is_file():
+        return False
+    lines = f.read_text(encoding="utf-8").splitlines()
+    found = False
+    for i, line in enumerate(lines):
+        if not re.match(rf"^- \[[ xA?\-]\] {re.escape(key)}\b", line):
+            continue
+        found = True
+        parts = line.split("|")
+        replaced = False
+        for j, part in enumerate(parts[1:], start=1):
+            if re.match(r"\s*pull\s*:", part):
+                parts[j] = f" pull: {status}"
+                replaced = True
+                break
+        if replaced:
+            lines[i] = "|".join(parts)
+        else:
+            lines[i] = line.rstrip() + f" | pull: {status}"
+        break
+    if found and not dry:
+        f.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return found
+
+
+def pull_contract_errors(cards: list, orch: Path, pull_required: bool) -> list:
+    """Content-backlog cards carry a PULL verdict before Operator review
+    when pull-framework is installed. Missing/unassessed is a filing error:
+    insufficient-evidence is the honest terminal verdict, not a bypass."""
+    if not pull_required:
+        return []
+    errors = []
+    for card in cards:
+        backlog = normalize_backlog(card.get("backlog", "code"), orch)
+        if backlog != "content":
+            continue
+        status = (_frontmatter(card.get("body") or "").get("pull_status") or "")
+        status = str(status).strip()
+        if status not in PULL_STATUSES:
+            errors.append(
+                f"card {card.get('key')}: content card needs frontmatter "
+                f"pull_status one of {sorted(PULL_STATUSES)} before filing "
+                f"(got {status or 'missing'!r})")
+    return errors
+
+
 def mark_undraftable(backlog_dir: Path, backlog_name: str, key: str,
                      dry: bool = False, files: dict = None) -> bool:
     """Flip `- [ ] key` → `- [?] key` — a recorded disposition, so the item
@@ -645,6 +708,12 @@ def main():
     cosign_required = (project_root / ".agents" / "skills" / "cdo-product"
                        / "SKILL.md").is_file()
     head = head_sha(project_root)  # "" outside a git repo — compare skips
+    pull_required = (project_root / ".agents" / "skills" / "pull-framework"
+                     / "SKILL.md").is_file()
+    pull_errors = pull_contract_errors(cards, orch, pull_required)
+    if pull_errors:
+        print(json.dumps({"errors": pull_errors}, indent=2))
+        sys.exit(1)
 
     warnings = []
     # draft-completeness gate: resolve every card's wire + mock first —
@@ -764,14 +833,23 @@ def main():
         lines = insert_sorted(lines, checklist_line(card, wire, mock_rel),
                               conf, *bounds)
 
+        normalized_backlog = normalize_backlog(card.get("backlog", "code"), orch)
+        pull_status = str(_frontmatter(card.get("body") or "").get("pull_status") or "")
+        pull_updated = None
+        if normalized_backlog == "content" and pull_status in PULL_STATUSES:
+            pull_updated = update_pull_metadata(
+                backlog_dir, normalized_backlog, key, pull_status,
+                dry=args.dry_run, files=backlog_files)
         marked = flip_backlog_marker(
-            backlog_dir, normalize_backlog(card.get("backlog", "code"), orch),
+            backlog_dir, normalized_backlog,
             key, dry=args.dry_run, files=backlog_files,
         )
         entry = {
             "key": key, "section": section, "confidence": conf,
             "backlog_marked": marked,
         }
+        if pull_updated is not None:
+            entry["pull_updated"] = pull_updated
         if not marked:
             entry["warning"] = "backlog marker not flipped — item will redraft on next scan"
             unflipped.append(key)

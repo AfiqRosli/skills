@@ -9,6 +9,8 @@ For a confirmed `CT{n}` item, write `content/{key}/`:
 - the piece — post/guide/announcement shaped for its audience (technical readers get devlog-grade honesty, not marketing gloss)
 - `meta.md` — title, kind, target channel, source story, publish status
 
+When `pull-framework` is installed, run the source-story evidence through it before choosing the angle. PULL is the upstream demand lens; the messaging frameworks shape expression downstream. If the evidence supports active or latent pull, the piece may lead with the blocked project and the limitation removed. If evidence is partial, absent, or insufficient, say so in the brief/meta and choose an honest angle — never invent customer urgency or market demand to make the piece stronger. When evidenced, record the compact `pull:` block taught by the installed `pull-framework` skill in `meta.md`.
+
 When `bmad-agent-tech-writer` is installed, delegate drafting to it — owner skills invoked, not re-implemented.
 
 ## Filing
@@ -25,6 +27,7 @@ For cdo-ux video-program work, `cdo-ux` owns the video artifact and `motion-dire
 ## Standards
 
 - **Source-story honesty** — the `source:` pointer means every claim traces to something that actually shipped. No vapor.
+- **Demand honesty** — validate the item first: `uv run scripts/validate-pull.py --orchestration-dir "{orchestration_dir}" --key {key}`. `pull: unassessed` on a confirmed or alignment-filed item is a defect: assess it through `pull-framework` before authoring, or explicitly mark the evidence gap. PULL status never overrides the source evidence.
 - **Kind fit** — `post` ≠ `guide`: posts are timely + narrative ("we shipped X, here's what surprised us"), guides are durable + teachable ("how to do Y").
 - Calendar writes happen via `calendar` after the piece exists.
 

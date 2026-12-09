@@ -49,6 +49,25 @@ class TestScanPathStandards(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
             self.assertGreater(data["summary"]["total_findings"], 0)
 
+    def test_root_memlog_is_process_memory_not_prompt_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp)
+            (skill / "SKILL.md").write_text(
+                "---\nname: fixture\ndescription: fixture\n---\n",
+                encoding="utf-8")
+            (skill / ".memlog.md").write_text(
+                "---\ntopic: fixture\n---\n\n- (decision) fixture with ./references/process-note.md\n",
+                encoding="utf-8")
+            (skill / "NOTES.md").write_text("prompt content\n", encoding="utf-8")
+
+            proc, data = run_scan(skill)
+            self.assertEqual(proc.returncode, 1)
+            files = {f["file"] for f in data["findings"]
+                     if f["category"] == "structure"}
+            self.assertNotIn(".memlog.md", files)
+            self.assertIn("NOTES.md", files)
+            self.assertNotIn(".memlog.md", data["files_scanned"])
+
 
 if __name__ == "__main__":
     unittest.main()

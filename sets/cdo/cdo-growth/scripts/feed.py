@@ -7,7 +7,7 @@
 
 Scans flow-ledger.yaml for stories with status done/verified/shipped whose
 key doesn't yet appear in backlogs/content.md, and appends unaligned
-content candidates: `- [ ] CT{n} — {title} | source: {key} | kind: post|guide`.
+content candidates: `- [ ] CT{n} — {title} | source: {key} | kind: post|guide | pull: unassessed`.
 
 The growth office writes inbound content only — this script is what makes
 the source material arrive on its own.
@@ -83,7 +83,7 @@ def main():
             continue  # already represented in the backlog
         ct = next_ct_key(existing)
         title = story_title(orch, key)
-        line = f"- [ ] {ct} — {title} | source: {key} | kind: post\n"
+        line = f"- [ ] {ct} — {title} | source: {key} | kind: post | pull: unassessed\n"
         existing = existing.rstrip("\n") + "\n" + line
         fed.append({"key": ct, "source": key, "title": title})
 

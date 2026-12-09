@@ -621,10 +621,14 @@ def scan_skill_scripts(skill_path: Path) -> dict:
         # Check for unit tests
         if tests_dir.exists():
             stem = script_file.stem
+            stems = {stem, stem.replace('-', '_')}
             test_patterns = [
-                f'test_{stem}{ext}', f'test-{stem}{ext}',
-                f'{stem}_test{ext}', f'{stem}-test{ext}',
-                f'test_{stem}.py', f'test-{stem}.py',
+                pattern.format(name=name, ext=ext)
+                for name in stems
+                for pattern in (
+                    'test_{name}{ext}', 'test-{name}{ext}',
+                    '{name}_test{ext}', '{name}-test{ext}',
+                )
             ]
             has_test = any((tests_dir / t).exists() for t in test_patterns)
         else:
@@ -637,7 +641,7 @@ def scan_skill_scripts(skill_path: Path) -> dict:
                 'severity': 'medium', 'category': 'tests',
                 'title': f'No unit test found for {script_file.name}',
                 'detail': '',
-                'action': f'Create scripts/tests/test-{script_file.stem}{ext} with test cases',
+                'action': f'Create scripts/tests/test_{script_file.stem.replace("-", "_")}{ext} with test cases',
             })
 
         all_findings.extend(findings)

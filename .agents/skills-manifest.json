@@ -13,9 +13,9 @@
     },
     "cdo": {
       "package": "skills",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "source": "github:AfiqRosli/skills",
-      "installedAt": "2026-12-06T13:57:32.484Z",
+      "installedAt": "2026-12-09T07:25:59.081Z",
       "skills": [
         "cdo-academy",
         "cdo-align",
@@ -44,7 +44,8 @@
         "cdo-ux",
         "cdo-version-change-for-production",
         "cdo-version-upgrade",
-        "cdo-watch"
+        "cdo-watch",
+        "pull-framework"
       ]
     },
     "scaffold": {
@@ -58,7 +59,7 @@
     },
     "vid": {
       "package": "skills",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "source": "github:AfiqRosli/skills",
       "installedAt": "2026-12-06T13:57:32.789Z",
       "skills": [

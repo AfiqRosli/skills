@@ -15,7 +15,7 @@ cdo:
   description: "24/7 autonomous delivery orchestration \u2014 Operator-gated alignment,\
     \ headless batch dispatch through cdo-code-e2e, ops-floor monitoring, and journaled\
     \ decision memory. Department modules (cdo-*) install separately."
-  version: 0.4.0
+  version: 0.5.0
   default_selected: false
   orchestration_dir: '{project-root}/docs/orchestration'
   sprint_status_path: '{project-root}/_bmad-output/implementation-artifacts/sprint-status.yaml'

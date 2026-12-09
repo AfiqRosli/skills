@@ -48,6 +48,27 @@ class TestSetup(unittest.TestCase):
             self.assertNotIn("requires",
                           caps["departments"]["cdo-growth"])
 
+    def test_pull_framework_is_manifest_registered_delegate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "orchestration").mkdir(parents=True)
+            skill = root / ".agents" / "skills" / "pull-framework"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: pull-framework\n---\n", encoding="utf-8")
+            proc, data = run(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            caps = yaml.safe_load(
+                (root / "docs" / "orchestration" / "capabilities.yaml")
+                .read_text(encoding="utf-8"))
+            growth = caps["departments"]["cdo-growth"]
+            produce = growth["capabilities"]["produce"]["delegates-when-installed"]
+            consult = growth["capabilities"]["consult"]["delegates-when-installed"]
+            self.assertIn("pull-framework", produce)
+            self.assertIn("pull-framework", consult)
+            self.assertIn("pull-framework", growth["delegates_probe"]["available"])
+            self.assertNotIn("pull-framework", growth["delegates_probe"]["missing"])
+            self.assertFalse(any(d.startswith("wdl-") for d in produce + consult))
+
 
 if __name__ == "__main__":
     unittest.main()

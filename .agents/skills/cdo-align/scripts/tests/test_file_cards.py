@@ -99,6 +99,14 @@ def install_product(orch: Path):
                                 encoding="utf-8")
 
 
+def install_pull(orch: Path):
+    """Simulate the pull-framework delegate the content-card gate probes."""
+    p = orch / ".agents" / "skills" / "pull-framework"
+    p.mkdir(parents=True)
+    (p / "SKILL.md").write_text("---\nname: pull-framework\n---\n",
+                                encoding="utf-8")
+
+
 class TestFileCards(unittest.TestCase):
     def test_files_by_confidence_and_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -246,6 +254,49 @@ class TestFileCards(unittest.TestCase):
             self.assertEqual(len(snaps), 1)
             self.assertEqual(snaps[0].read_text(encoding="utf-8"), old)
             self.assertIn("- v2", draft.read_text(encoding="utf-8"))
+
+    def test_content_card_pull_status_updates_backlog_before_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            install_pull(orch)
+            content = orch / "backlogs" / "content.md"
+            content.write_text(
+                "- [ ] CT1 — shipped story post | source: S1 | kind: post | pull: unassessed\n",
+                encoding="utf-8")
+            c = card("CT1", 95, backlog="content", fm="pull_status: active-pull")
+            proc, data = run_file(orch, [c])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(data["filed"][0]["pull_updated"])
+            text = content.read_text(encoding="utf-8")
+            self.assertIn("- [A] CT1", text)
+            self.assertIn("pull: active-pull", text)
+            self.assertNotIn("pull: unassessed", text)
+
+    def test_content_card_missing_pull_status_fails_before_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            install_pull(orch)
+            content = orch / "backlogs" / "content.md"
+            original = (
+                "- [ ] CT1 — shipped story post | source: S1 | kind: post | pull: unassessed\n"
+            )
+            content.write_text(original, encoding="utf-8")
+            proc, data = run_file(orch, [card("CT1", 95, backlog="content")])
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("pull_status", json.dumps(data))
+            self.assertEqual(content.read_text(encoding="utf-8"), original)
+            self.assertFalse((orch / "alignment" / "drafts" / "CT1.md").exists())
+
+    def test_content_card_pull_gate_is_optional_when_framework_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = make_orch(Path(tmp))
+            content = orch / "backlogs" / "content.md"
+            content.write_text(
+                "- [ ] CT1 — shipped story post | source: S1 | kind: post | pull: unassessed\n",
+                encoding="utf-8")
+            proc, data = run_file(orch, [card("CT1", 95, backlog="content")])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("pull_updated", data["filed"][0])
 
     def test_refile_supersedes_parked_card(self):
         """A fresh draft for a key whose card sits parked must not leave

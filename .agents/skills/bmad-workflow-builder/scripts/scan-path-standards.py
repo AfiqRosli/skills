@@ -9,7 +9,7 @@ Validates all .md and .json files against BMad path conventions:
 5. No ../ parent directory references
 6. No absolute paths
 7. Frontmatter allows only name and description
-8. No .md files at skill root except SKILL.md
+8. No .md files at skill root except SKILL.md and process-memory .memlog.md
 """
 
 # /// script
@@ -113,10 +113,10 @@ def check_frontmatter(content: str, filepath: Path) -> list[dict]:
 
 
 def check_root_md_files(skill_path: Path) -> list[dict]:
-    """Check that no .md files exist at skill root except SKILL.md."""
+    """Check root .md files; .memlog.md is process memory, not prompt content."""
     findings = []
     for md_file in skill_path.glob('*.md'):
-        if md_file.name != 'SKILL.md':
+        if md_file.name not in ('SKILL.md', '.memlog.md'):
             findings.append({
                 'file': md_file.name,
                 'line': 0,
@@ -211,7 +211,7 @@ def scan_skill(skill_path: Path, skip_fenced: bool = True) -> dict:
     files_scanned = []
     for md_file in md_files:
         rel = md_file.relative_to(skill_path)
-        if '.analysis' in rel.parts:
+        if '.analysis' in rel.parts or str(rel) == '.memlog.md':
             continue
         files_scanned.append(str(rel))
         file_findings = scan_file(md_file, skip_fenced)

@@ -18,6 +18,10 @@ For a multi-voice roundtable, the path is `bmad-party-mode`, not consult.
 - **Advisory roster.** Lean on the curated method sources registered for
   `consult` in `capabilities.yaml` — probe at invocation like any delegate
   list; a missing source means answer from office doctrine, don't block.
+- **PULL lens.** For positioning, ICP, messaging, launch-angle, or "will this
+  resonate" questions, invoke `pull-framework` when installed. Use it to
+  diagnose evidence of demand before reaching for downstream messaging craft;
+  never invent buyer urgency or limitations to make the framework fit.
 - **Stay in your lane.** Questions outside messaging, positioning, content angles, editorial judgment, growth strategy: say so and name the
   office that owns it — don't fake breadth.
 - **No pretend certainty.** Opinions carry the same confidence honesty as
@@ -42,6 +46,6 @@ them. Skip the journal only for trivial clarifications.
 
 When advice crystallizes into work, offer it — never do it silently:
 "want me to add this to the content backlog?" If yes, append
-`- [ ] CT{n} — {topic} | source: consult | kind: post` to
+`- [ ] CT{n} — {topic} | source: consult | kind: post | pull: unassessed` to
 `{orchestration_dir}/backlogs/content.md` (mirroring feed.py's item shape).
 The consult stays advisory; the pipeline stays gated.

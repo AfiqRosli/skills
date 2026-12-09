@@ -40,6 +40,7 @@ class TestFeed(unittest.TestCase):
             backlog = (orch / "backlogs" / "content.md").read_text(encoding="utf-8")
             self.assertIn("CT1", backlog)
             self.assertIn("CT2", backlog)
+            self.assertIn("pull: unassessed", backlog)
 
     def test_idempotent_no_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:

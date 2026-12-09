@@ -33,15 +33,15 @@ HELP_ROW = (
     '"content items, published artifacts, calendar"\n'
 )
 
-DELEGATES = [
-    "bmad-agent-tech-writer",
-    # wondelai marketing/messaging framework delegates
-    "wdl-storybrand-messaging", "wdl-made-to-stick", "wdl-contagious",
-    "wdl-one-page-marketing", "wdl-influence-psychology", "wdl-hooked-ux",
-    "wdl-grow-app", "wdl-grow-business", "wdl-grow-website",
-    "wdl-predictable-revenue", "wdl-cro-methodology",
-    "wdl-scorecard-marketing", "wdl-improve-retention", "wdl-web-typography",
-]
+def collect_delegates(manifest: dict) -> list:
+    """Ordered unique union of capability delegates — manifest is canonical."""
+    seen, out = set(), []
+    for cap in (manifest.get("capabilities") or {}).values():
+        for name in (cap or {}).get("delegates-when-installed") or []:
+            if name not in seen:
+                seen.add(name)
+                out.append(name)
+    return out
 
 
 def parse_args():
@@ -106,16 +106,18 @@ def main():
             target.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
             seeded.append(f"video/{rel}")
 
-    found, missing = [], []
-    for skill in DELEGATES:
-        hit = any((root / d / skill / "SKILL.md").is_file()
-                  for d in args.skill_dirs.split(","))
-        (found if hit else missing).append(skill)
-
     manifest_path = assets / "dept-manifest.yaml"
     if not manifest_path.is_file():
         emit({"errors": ["dept-manifest.yaml missing"]}, 2, args.output)
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+    delegates = collect_delegates(manifest)
+
+    found, missing = [], []
+    for skill in delegates:
+        hit = any((root / d / skill / "SKILL.md").is_file()
+                  for d in args.skill_dirs.split(","))
+        (found if hit else missing).append(skill)
+
     manifest["delegates_probe"] = {"available": found, "missing": missing}
     caps_path = orch / "capabilities.yaml"
     caps = yaml.safe_load(caps_path.read_text(encoding="utf-8")) or {} \

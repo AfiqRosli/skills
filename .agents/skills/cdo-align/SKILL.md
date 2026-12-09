@@ -51,6 +51,8 @@ Fresh eyes means actually looking — at the spec *and* the ground it lands on. 
 
 The card the Operator reviews is this position. Their `confirm` means "your read is right" — not "the spec exists."
 
+Content-backlog items (`backlog: content`, normally `CT*`) carry one extra grounding duty: when `pull-framework` is installed, run it over the source-story evidence before drafting. Put its verdict in frontmatter `pull_status` and the evidence in Marshal's Read; `insufficient-evidence` is honest, missing or `unassessed` is not. The filer writes the verdict back to the backlog before Operator review.
+
 **Draftable vs undraftable:** a card is undraftable only when no defensible position exists — no readable source *and* no legible intent. Uncertainty, missing anchors, and disputes are flags on a filed card, never reasons to withhold; undraftable items go in the payload's `undraftable` list with a reason — the script marks them `[?]` so they stop re-scanning as if merely unaligned.
 
 ## Draft Cards

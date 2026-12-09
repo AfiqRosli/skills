@@ -1,0 +1,37 @@
+[
+  {
+    "claim": "Book availability, pricing, format, bonuses",
+    "class": "commercial",
+    "pub_date": "2026-07"
+  },
+  {
+    "claim": "Snyder advisory availability/programs and AI Rob status",
+    "class": "commercial",
+    "pub_date": "2026-10"
+  },
+  {
+    "claim": "Number of startups advised / revenue outcomes",
+    "class": "practitioner evidence",
+    "pub_date": "2026-01"
+  },
+  {
+    "claim": "Framework wording and canonical reference",
+    "class": "conceptual",
+    "pub_date": "2026-10"
+  },
+  {
+    "claim": "AI Rob and open-source analyzer maturity",
+    "class": "tooling",
+    "pub_date": "2026-01"
+  },
+  {
+    "claim": "External criticism and adoption discourse",
+    "class": "discourse",
+    "pub_date": "2026-12"
+  },
+  {
+    "claim": "Case study narratives for Jump, Ruby, Campground",
+    "class": "case-evidence",
+    "pub_date": "2026-01"
+  }
+]

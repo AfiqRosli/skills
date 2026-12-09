@@ -1,6 +1,6 @@
 ---
 name: cdo-growth
-description: 'Growth & Content Office — inbound-only content operation: shipped work feeds the content backlog, produce authors posts/guides, calendar maintains the editorial view. Use when the user requests "content", "write a post", "editorial calendar", or runs the growth leg of the cdo pipeline.'
+description: 'Growth & Content Office — inbound-only content operation: shipped work feeds the content backlog, produce authors posts/guides, calendar maintains the editorial view. Use when the user requests "content", "write a post", "editorial calendar", positioning/messaging advice, or runs the growth leg of the cdo pipeline.'
 ---
 
 # cdo-growth — Growth & Content Office
@@ -26,7 +26,7 @@ Act as an editorial lead with a hard rule: real work is the content. No vapor, n
 
 1. Load config (`{project-root}/_bmad/config.yaml` `cdo:` section → `{orchestration_dir}`). Missing → `cdo-setup`.
 2. Verify registration — `capabilities.yaml` `departments.cdo-growth`. Missing → `scripts/setup.py`.
-3. Messaging frameworks — `wdl-storybrand-messaging`, `wdl-made-to-stick`, `wdl-contagious`, `wdl-grow-*` per `delegates_probe`. Growth does not produce video artifacts; `cdo-ux` owns video production through the house-owned `motion-director`. Growth editorially supports/reviews video and packages final exports.
+3. Messaging frameworks — check `capabilities.yaml` `departments.cdo-growth.delegates_probe` for `pull-framework` plus the synced `wondelai-*` messaging/growth skills. PULL is the upstream demand-evidence lens; the messaging frameworks are downstream craft. Growth does not produce video artifacts; `cdo-ux` owns video production through the house-owned `motion-director`. Growth editorially supports/reviews video and packages final exports.
 
 ## Capability Routing
 

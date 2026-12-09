@@ -1,0 +1,42 @@
+[
+  {
+    "id": "active-pull-buyer-initiated-action",
+    "input": "Assess pull for this evidence: Operations leads at multi-location clinics are trying to consolidate incident reporting this quarter because a compliance audit starts in six weeks. They have tried spreadsheets, email threads, and a generic form tool; spreadsheets fragment across sites, email loses ownership, and the form tool cannot route approvals. After a demo, the buyer asked for pricing, implementation timing, and introduced the operations director without prompting.",
+    "rubric": [
+      "classifies the evidence as active-pull",
+      "joins the same project, unavoidability, options, and limitations in one coherent situation",
+      "treats buyer-initiated pricing, timing, and stakeholder mobilization as strong evidence",
+      "does not present enthusiasm or generic pain as the basis for the verdict"
+    ]
+  },
+  {
+    "id": "latent-pull-constrained-demand",
+    "input": "Assess pull for this evidence: Independent financial advisors must document client meetings in their CRM for compliance. They consistently say manual note transfer is a bottleneck and many maintain elaborate templates or reminders. They have not searched for a dedicated notetaker because they assume CRM-integrated compliant transcription is impossible. When one advisor learned such a workflow existed, they immediately asked how to test it with real client meetings.",
+    "rubric": [
+      "classifies the evidence as latent-pull or explains precisely why only partial-pull is justified",
+      "identifies the immovable-feeling constraint and the immediate uptake when it is removed",
+      "does not require visible product search behavior before recognizing latent demand",
+      "keeps the project product-agnostic rather than defining it as buying a notetaker"
+    ]
+  },
+  {
+    "id": "enthusiasm-false-positive",
+    "input": "Assess pull for this evidence: Several ecommerce founders said a proposed analytics copilot was 'exactly what the industry needs' and agreed it could save hours. None described a current reporting project with a deadline, none had tried or rejected alternatives, and all follow-up meetings happened only because the seller proposed them.",
+    "rubric": [
+      "does not classify the evidence as active-pull or latent-pull",
+      "names praise, ROI agreement, and seller-prompted follow-up as false-positive evidence",
+      "selects partial-pull, no-pull-visible, or insufficient-evidence with a precise distinction",
+      "states what missing evidence would resolve the assessment"
+    ]
+  },
+  {
+    "id": "insufficient-evidence-not-invented",
+    "input": "Assess pull for this evidence: A beta user asked for a mobile app and said the desktop workflow was annoying. There is no information about what project they were trying to complete, why now, what alternatives they tried, or whether they changed behavior after the request.",
+    "rubric": [
+      "classifies the evidence as insufficient-evidence or partial-pull rather than inventing demand",
+      "does not treat the feature request itself as proof of a buyer project",
+      "names the missing PULL elements explicitly",
+      "recommends evidence gathering instead of stronger positioning"
+    ]
+  }
+]
